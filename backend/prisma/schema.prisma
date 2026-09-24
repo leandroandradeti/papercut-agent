@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TonerStatus {
+  MONITORING
+  EMPTY
+  RESOLVED
+}
+
+enum ReplenishmentStatus {
+  PENDING
+  SENT
+  RESOLVED
+  CANCELLED
+}
+
+enum ProcessedEmailStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model Printer {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  hostname  String?
+  location  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  toners    Toner[]
+  errors    PrinterError[]
+}
+
+model Toner {
+  id                String   @id @default(cuid())
+  printerId         String
+  color            String
+  currentPercentage Int
+  lastSeenAt       DateTime @default(now())
+  lastNotifiedAt   DateTime?
+  notificationStatus TonerStatus @default(MONITORING)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  printer          Printer  @relation(fields: [printerId], references: [id])
+  readings         TonerReading[]
+  requests         ReplenishmentRequest[]
+
+  @@unique([printerId, color])
+}
+
+model TonerReading {
+  id               String   @id @default(cuid())
+  tonerId          String
+  percentage       Int
+  sourceEmailId    String?
+  notificationType String?
+  recordedAt       DateTime @default(now())
+  toner            Toner    @relation(fields: [tonerId], references: [id])
+}
+
+model PrinterError {
+  id            String   @id @default(cuid())
+  printerId     String
+  errorType     String
+  location      String?
+  queuedJobs    Int?
+  detectedAt    DateTime
+  sourceEmailId String?
+  createdAt     DateTime @default(now())
+  printer       Printer  @relation(fields: [printerId], references: [id])
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  requests  ReplenishmentRequest[]
+}
+
+model ReplenishmentRequest {
+  id             String              @id @default(cuid())
+  tonerId        String
+  status         ReplenishmentStatus @default(PENDING)
+  requestedAt    DateTime            @default(now())
+  sentAt         DateTime?
+  supplierId     String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  toner          Toner               @relation(fields: [tonerId], references: [id])
+  supplier       Supplier?           @relation(fields: [supplierId], references: [id])
+}
+
+model ProcessedEmail {
+  id           String               @id @default(cuid())
+  externalId   String               @unique
+  subject      String
+  receivedAt   DateTime
+  processedAt  DateTime?
+  status       ProcessedEmailStatus @default(PENDING)
+  errorMessage String?
+  createdAt    DateTime             @default(now())
+}
