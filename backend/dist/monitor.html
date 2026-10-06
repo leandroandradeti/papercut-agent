@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PaperCut Monitor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f8fafc;
+      --surface: #fff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #172b4d;
+      --muted: #64748b;
+      --subtle: #94a3b8;
+      --blue: #1677f9;
+      --blue-soft: #eaf3ff;
+      --cyan: #06b6d4;
+      --green: #16a34a;
+      --green-soft: #eaf8ef;
+      --amber: #d97706;
+      --amber-soft: #fff6e5;
+      --red: #dc2626;
+      --red-soft: #fff0f0;
+      --purple: #7c3aed;
+      --purple-soft: #f2edff;
+      --shadow: 0 2px 8px rgba(23, 43, 77, .045);
+      --radius: 12px;
+      --sidebar-width: 240px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--page); color: var(--ink); font: 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif; }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid rgba(22, 119, 249, .35); outline-offset: 2px; }
+    .app-shell { min-height: 100vh; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; width: var(--sidebar-width); flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); transition: width .18s ease, transform .18s ease; }
+    .brand { display: flex; align-items: center; gap: 11px; min-height: 68px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+    .brand-mark { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 9px; background: var(--blue); color: #fff; font-size: 18px; font-weight: 800; }
+    .brand-name { overflow: hidden; font-size: 16px; font-weight: 750; white-space: nowrap; }
+    .brand-caption { overflow: hidden; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .nav { display: grid; gap: 4px; padding: 12px 10px; }
+    .nav-button { display: flex; min-height: 40px; align-items: center; gap: 12px; width: 100%; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: #435674; cursor: pointer; text-align: left; }
+    .nav-button:hover { background: #f4f7fb; }
+    .nav-button[aria-current="page"] { background: var(--blue-soft); color: var(--blue); font-weight: 650; }
+    .nav-icon { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; }
+    .nav-icon svg, .icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .nav-label { overflow: hidden; flex: 1; white-space: nowrap; }
+    .nav-count { min-width: 19px; padding: 1px 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; text-align: center; }
+    .sidebar-bottom { margin-top: auto; padding: 12px; }
+    .connection { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: 12px; }
+    .connection-copy { min-width: 0; }
+    .connection-title { color: var(--ink); font-weight: 650; }
+    .connection-detail { margin-top: 2px; overflow-wrap: anywhere; font-size: 11px; }
+    .connection-dot { width: 8px; height: 8px; flex: 0 0 8px; margin-top: 5px; border-radius: 50%; background: var(--subtle); }
+    .connection.is-online .connection-dot { background: var(--green); }
+    .connection.is-offline .connection-dot { background: var(--red); }
+    .powered { padding: 15px 10px 4px; color: #405776; font-size: 12px; font-weight: 650; }
+    .main { min-width: 0; min-height: 100vh; margin-left: var(--sidebar-width); transition: margin-left .18s ease; }
+    .topbar { position: sticky; top: 0; z-index: 10; display: flex; min-height: 68px; align-items: center; gap: 18px; padding: 10px 24px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.96); }
+    .mobile-menu, .collapse-button { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }
+    .mobile-menu { display: none; }
+    .collapse-button { position: absolute; top: 16px; right: -17px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); }
+    .global-search { position: relative; width: min(520px, 48vw); }
+    .global-search svg { position: absolute; top: 11px; left: 12px; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; }
+    .global-search input { width: 100%; height: 40px; padding: 0 13px 0 39px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); }
+    .global-search input::placeholder { color: var(--muted); }
+    .topbar-spacer { flex: 1; }
+    .sync-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: #314766; cursor: pointer; white-space: nowrap; }
+    .button:hover { border-color: #b8c8dc; background: #f8fbff; }
+    .button:disabled { cursor: wait; opacity: .65; }
+    .button-primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .button-primary:hover { border-color: #0e64d5; background: #0e64d5; }
+    .button-quiet { min-height: 34px; padding: 0 10px; font-size: 12px; }
+    .icon-button { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #4b607e; cursor: pointer; }
+    .icon-button:hover { background: var(--surface-soft); }
+    .content { width: min(1680px, 100%); margin: 0 auto; padding: 24px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .page-heading h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: 0; }
+    .page-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .page-kicker { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .metric { position: relative; display: flex; min-height: 102px; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); cursor: pointer; text-align: left; }
+    .metric:hover { border-color: #b8cbe4; box-shadow: 0 3px 12px rgba(23,43,77,.07); }
+    .metric-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 50%; background: var(--blue-soft); color: var(--blue); }
+    .metric-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .metric-critical .metric-icon { background: var(--red-soft); color: var(--red); }
+    .metric-low .metric-icon { background: var(--amber-soft); color: var(--amber); }
+    .metric-empty .metric-icon { background: var(--surface-soft); color: #52657f; }
+    .metric-pending .metric-icon { background: var(--purple-soft); color: var(--purple); }
+    .metric-copy { min-width: 0; }
+    .metric-label { color: var(--muted); font-size: 12px; line-height: 1.35; }
+    .metric-value { margin-top: 5px; font-size: 26px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .metric-hint { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 338px; align-items: start; gap: 16px; }
+    .panel { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+    .panel-heading { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    .panel-heading h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    .panel-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .panel-content { padding: 14px 16px; }
+    .section-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .section-toolbar .toolbar-spacer { flex: 1; }
+    .field, .select { min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--ink); }
+    .field { min-width: 180px; }
+    .select { min-width: 135px; }
+    .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
+    .segmented button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .segmented button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+    .results-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { height: 38px; padding: 0 11px; border-bottom: 1px solid var(--border); background: #fbfcfe; color: #52657f; font-size: 11px; font-weight: 650; white-space: nowrap; }
+    td { padding: 9px 11px; border-bottom: 1px solid #edf1f6; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fafcff; }
+    .sort-button { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font-weight: inherit; }
+    .sort-indicator { color: #94a3b8; }
+    .printer-cell { display: flex; min-width: 170px; align-items: center; gap: 10px; }
+    .printer-glyph { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; color: #405a7b; }
+    .printer-glyph svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .printer-title { color: var(--ink); font-size: 12px; font-weight: 680; }
+    .printer-meta { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .toner-stack { display: grid; min-width: 175px; gap: 5px; }
+    .toner-line { display: grid; grid-template-columns: 9px 42px minmax(45px, 1fr) 28px; align-items: center; gap: 6px; font-size: 10px; }
+    .toner-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--toner-color); }
+    .toner-name { color: #52657f; }
+    .toner-track { height: 5px; overflow: hidden; border-radius: 999px; background: #e8edf3; }
+    .toner-fill { display: block; min-width: 2px; height: 100%; border-radius: inherit; background: var(--toner-color); }
+    .toner-percent { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+    .status-badge { display: inline-flex; min-height: 23px; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+    .status-badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .status-normal, .status-processed, .status-resolved, .status-sent { background: var(--green-soft); color: #15803d; }
+    .status-attention, .status-pending { background: var(--amber-soft); color: #a65300; }
+    .status-critical, .status-failed { background: var(--red-soft); color: #c22121; }
+    .status-unknown, .status-processing, .status-cancelled { background: var(--surface-soft); color: #52657f; }
+    .text-muted { color: var(--muted); font-size: 11px; }
+    .last-seen { min-width: 116px; color: #52657f; font-size: 11px; white-space: nowrap; }
+    .row-action { min-width: 33px; min-height: 33px; padding: 0 7px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--blue); cursor: pointer; font-size: 12px; }
+    .row-action:hover { border-color: var(--border); background: #f8fafc; }
+    .pagination { display: flex; min-height: 50px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border); }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; }
+    .page-button { display: grid; min-width: 32px; height: 32px; place-items: center; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); cursor: pointer; }
+    .page-button:disabled { color: var(--subtle); cursor: default; }
+    .page-current { padding: 0 7px; color: var(--muted); font-size: 12px; }
+    .notification-list { display: grid; }
+    .notification-item { position: relative; padding: 12px 0; border-bottom: 1px solid #edf1f6; }
+    .notification-item:first-child { padding-top: 1px; }
+    .notification-item:last-child { border-bottom: 0; }
+    .notification-title { color: var(--ink); font-size: 12px; font-weight: 680; line-height: 1.4; }
+    .notification-subtitle { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
+    .notification-time { margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .notification-icon { display: grid; width: 28px; height: 28px; float: left; place-items: center; margin: 1px 9px 4px 0; border-radius: 50%; background: var(--blue-soft); color: var(--blue); }
+    .notification-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .notice-info { margin: 4px 14px 14px; padding: 10px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; color: #315b8f; font-size: 11px; }
+    .notice-info[hidden] { display: none; }
+    .notice-error { border-color: #fecaca; background: #fff7f7; color: #991b1b; }
+    .view { display: none; }
+    .view.is-active { display: block; }
+    .view-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .view-toolbar .toolbar-spacer { flex: 1; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .printer-card { padding: 15px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+    .printer-card .toner-stack { margin: 13px 0; }
+    .printer-card .toner-line { grid-template-columns: 10px 62px minmax(60px, 1fr) 36px; gap: 8px; font-size: 12px; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .toner-table .toner-line { min-width: 150px; }
+    .notification-tabs { display: flex; gap: 4px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .notification-tabs button { min-height: 34px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .notification-tabs button[aria-pressed="true"] { border-color: #bfdbfe; background: var(--blue-soft); color: var(--blue); font-weight: 650; }
+    .event-list { padding: 0 16px; }
+    .event-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #edf1f6; }
+    .event-card:last-child { border-bottom: 0; }
+    .event-main { min-width: 0; }
+    .event-main .notification-title { font-size: 13px; }
+    .event-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+    .report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .report-row { display: grid; grid-template-columns: 108px minmax(80px, 1fr) 32px; align-items: center; gap: 10px; margin: 12px 0; color: #52657f; font-size: 12px; }
+    .report-track { height: 8px; overflow: hidden; border-radius: 99px; background: #edf1f6; }
+    .report-fill { height: 100%; min-width: 2px; border-radius: inherit; background: var(--blue); }
+    .empty-state { padding: 34px 16px; color: var(--muted); text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 14px; }
+    .error-box { padding: 14px; border: 1px solid #fecaca; border-radius: 9px; background: #fff7f7; color: #991b1b; }
+    dialog { width: min(560px, calc(100vw - 32px)); max-height: min(85vh, 760px); padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px rgba(23,43,77,.2); }
+    dialog::backdrop { background: rgba(23,43,77,.32); }
+    .dialog-head { position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border); background: #fff; }
+    .dialog-head h2 { margin: 0; font-size: 18px; }
+    .dialog-body { display: grid; gap: 16px; padding: 18px 20px 22px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .detail-field { padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+    .detail-label { color: var(--muted); font-size: 11px; }
+    .detail-value { margin-top: 3px; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 60; max-width: min(420px, calc(100vw - 40px)); padding: 12px 16px; border: 1px solid var(--border); border-radius: 9px; background: #fff; box-shadow: 0 8px 28px rgba(23,43,77,.15); color: var(--ink); }
+    .toast[hidden] { display: none; }
+    .live-alert-region { position: fixed; right: 20px; bottom: 20px; z-index: 55; display: grid; width: min(390px, calc(100vw - 32px)); gap: 10px; pointer-events: none; }
+    .live-alert { display: grid; grid-template-columns: 38px minmax(0, 1fr) 28px; gap: 11px; padding: 13px; border: 1px solid var(--border); border-left: 4px solid var(--amber); border-radius: 11px; background: #fff; box-shadow: 0 12px 36px rgba(23,43,77,.2); animation: alert-enter .22s ease-out; pointer-events: auto; }
+    .live-alert.is-empty { border-left-color: var(--red); }
+    .live-alert.is-error { border-left-color: var(--blue); }
+    .live-alert-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 9px; background: var(--amber-soft); color: var(--amber); font-weight: 750; }
+    .is-empty .live-alert-icon { background: var(--red-soft); color: var(--red); }
+    .is-error .live-alert-icon { background: var(--blue-soft); color: var(--blue); }
+    .live-alert-brand { color: var(--muted); font-size: 10px; font-weight: 650; }
+    .live-alert-title { margin-top: 2px; color: var(--ink); font-size: 13px; font-weight: 750; }
+    .live-alert-message { margin-top: 3px; color: #435674; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .live-alert-time { margin-top: 6px; color: var(--muted); font-size: 10px; }
+    .live-alert-action { margin-top: 8px; padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; font-size: 11px; font-weight: 650; }
+    .live-alert-close { align-self: start; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+    .live-alert-close:hover { background: var(--surface-soft); color: var(--ink); }
+    @keyframes alert-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .live-alert { animation: none; } }
+    @media (max-width: 600px) { .live-alert-region { right: 12px; bottom: 12px; } }
+    .sidebar-overlay { display: none; }
+    .sidebar-collapsed { --sidebar-width: 72px; }
+    .sidebar-collapsed .brand { justify-content: center; padding-inline: 10px; }
+    .sidebar-collapsed .brand-copy, .sidebar-collapsed .nav-label, .sidebar-collapsed .nav-count, .sidebar-collapsed .connection-copy, .sidebar-collapsed .powered { display: none; }
+    .sidebar-collapsed .nav { padding-inline: 10px; }
+    .sidebar-collapsed .nav-button { justify-content: center; padding-inline: 0; }
+    .sidebar-collapsed .connection { justify-content: center; padding: 12px 0; }
+    .sidebar-collapsed .collapse-button { transform: rotate(180deg); }
+    @media (max-width: 1200px) {
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .overview-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+      .content { padding: 20px; }
+    }
+    @media (max-width: 980px) {
+      .overview-grid { grid-template-columns: 1fr; }
+      .notification-panel { display: none; }
+      .view-notifications .notification-panel { display: block; }
+      .sync-time { display: none; }
+      .global-search { width: min(480px, 48vw); }
+    }
+    @media (max-width: 700px) {
+      .sidebar { width: min(280px, 84vw); transform: translateX(-101%); box-shadow: none; }
+      .mobile-nav-open .sidebar { transform: translateX(0); box-shadow: 8px 0 32px rgba(23,43,77,.14); }
+      .sidebar-overlay { position: fixed; inset: 0; z-index: 19; background: rgba(23,43,77,.28); }
+      .mobile-nav-open .sidebar-overlay { display: block; }
+      .main, .sidebar-collapsed .main { margin-left: 0; }
+      .collapse-button { display: none; }
+      .mobile-menu { display: grid; }
+      .sidebar-collapsed .brand-copy, .sidebar-collapsed .nav-label, .sidebar-collapsed .nav-count, .sidebar-collapsed .connection-copy, .sidebar-collapsed .powered { display: initial; }
+      .sidebar-collapsed .brand { justify-content: flex-start; padding-inline: 18px; }
+      .sidebar-collapsed .nav-button { justify-content: flex-start; padding-inline: 11px; }
+      .sidebar-collapsed .connection { justify-content: flex-start; padding: 11px; }
+      .topbar { min-height: 60px; gap: 9px; padding: 9px 12px; }
+      .global-search { width: auto; flex: 1; }
+      .global-search input { height: 38px; font-size: 12px; }
+      .refresh-label { display: none; }
+      .topbar .button { min-height: 38px; padding-inline: 9px; }
+      .content { padding: 18px 12px 28px; }
+      .page-heading { align-items: flex-start; margin-bottom: 15px; }
+      .page-heading h1 { font-size: 22px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .metric { min-height: 94px; gap: 9px; padding: 11px; }
+      .metric-icon { width: 31px; height: 31px; flex-basis: 31px; }
+      .metric-icon svg { width: 17px; height: 17px; }
+      .metric-value { font-size: 23px; }
+      .metric-label { font-size: 11px; }
+      .metric-hint { font-size: 10px; }
+      .panel-heading { padding: 12px; }
+      .section-toolbar { padding: 10px 12px; }
+      .field { min-width: min(100%, 170px); flex: 1; }
+      .select { min-width: 130px; flex: 1; }
+      .toolbar-spacer { display: none; }
+      .report-grid { grid-template-columns: 1fr; }
+      .notification-tabs { overflow-x: auto; }
+      .event-card { flex-direction: column; gap: 9px; }
+      .event-actions { align-self: flex-end; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .dialog-head { padding: 15px; }
+      .dialog-body { padding: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">P</div>
+        <div class="brand-copy"><div class="brand-name">PaperCut Monitor</div><div class="brand-caption">Operações de impressão</div></div>
+        <button class="collapse-button" id="collapseSidebar" type="button" aria-label="Recolher navegação" title="Recolher navegação">‹</button>
+      </div>
+      <nav class="nav">
+        <button class="nav-button" type="button" data-view="overview" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></span><span class="nav-label">Visão geral</span></button>
+        <button class="nav-button" type="button" data-view="printers"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/></svg></span><span class="nav-label">Impressoras</span></button>
+        <button class="nav-button" type="button" data-view="toners"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg></span><span class="nav-label">Toners</span></button>
+        <button class="nav-button" type="button" data-view="notifications"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="nav-label">Notificações</span><span class="nav-count" id="notificationCount" hidden>0</span></button>
+        <button class="nav-button" type="button" data-view="reports"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-4m4 4V7m4 9v-6"/></svg></span><span class="nav-label">Relatórios</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection" id="apiConnection" role="status" aria-live="polite"><span class="connection-dot"></span><div class="connection-copy"><div class="connection-title" id="connectionTitle">Conectando à API</div><div class="connection-detail" id="connectionDetail">Verificando serviço</div></div></div>
+        <div class="powered">▣ &nbsp; PaperCut</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Abrir navegação"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span></button>
+        <label class="global-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="globalSearch" type="search" autocomplete="off" placeholder="Buscar impressora, local ou notificação..." aria-label="Busca global"></label>
+        <span class="topbar-spacer"></span>
+        <span class="sync-time" id="syncTime">Aguardando sincronização</span>
+        <button class="icon-button" id="notificationPermission" type="button" title="Ativar notificações do Windows" aria-label="Ativar notificações do Windows"><span class="icon"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span></button>
+        <button class="button button-primary" id="refreshButton" type="button"><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.5-2L20 12M4 12l2.9 5a7 7 0 0 0 11.5-2"/></svg></span><span class="refresh-label">Atualizar dados</span></button>
+      </header>
+      <div class="content">
+        <div class="page-heading"><div><div class="page-kicker">Monitoramento operacional</div><h1 id="pageTitle">Visão geral</h1><p id="pageDescription">Acompanhe equipamentos, consumíveis e ocorrências recentes.</p></div><span class="results-count" id="pageMeta"></span></div>
+        <div class="notice-info" id="loadNotice" role="status" aria-live="polite" hidden></div>
+
+        <section class="view is-active" id="overviewView" aria-label="Visão geral">
+          <div class="metrics" id="metrics"></div>
+          <div class="overview-grid">
+            <section class="panel">
+              <div class="panel-heading"><div><h2>Impressoras</h2><p>Visão operacional do parque monitorado</p></div><button class="button button-quiet" type="button" data-open-view="printers">Ver todas</button></div>
+              <div class="section-toolbar"><select class="select" id="overviewStatusFilter" aria-label="Filtrar impressoras por estado"><option value="all">Todos os estados</option><option value="critical">Crítico</option><option value="attention">Atenção</option><option value="normal">Normal</option><option value="unknown">Sem leitura</option></select><span class="toolbar-spacer"></span><div class="segmented" aria-label="Visualização das impressoras"><button type="button" data-printer-mode="table" aria-pressed="true">Tabela</button><button type="button" data-printer-mode="cards" aria-pressed="false">Cards</button></div></div>
+              <div id="overviewPrinterContent"></div>
+            </section>
+            <section class="panel notification-panel"><div class="panel-heading"><div><h2>Notificações</h2><p>E-mails processados recentemente</p></div><button class="button button-quiet" type="button" data-open-view="notifications">Ver todas</button></div><div class="panel-content"><div class="notification-list" id="overviewNotifications"></div></div></section>
+          </div>
+        </section>
+
+        <section class="view" id="printersView" aria-label="Impressoras">
+          <div class="panel"><div class="panel-heading"><div><h2>Parque de impressão</h2><p>Dados identificados nas notificações PaperCut recebidas.</p></div><div class="segmented" aria-label="Visualização das impressoras"><button type="button" data-printer-mode="table" aria-pressed="true">Tabela</button><button type="button" data-printer-mode="cards" aria-pressed="false">Cards</button></div></div>
+            <div class="section-toolbar"><select class="select" id="printerStatusFilter" aria-label="Filtrar por estado"><option value="all">Todos os estados</option><option value="critical">Crítico</option><option value="attention">Atenção</option><option value="normal">Normal</option><option value="unknown">Sem leitura</option></select><select class="select" id="locationFilter" aria-label="Filtrar por localização"><option value="all">Todos os locais</option></select><select class="select" id="printerSort" aria-label="Ordenar impressoras"><option value="priority">Maior criticidade</option><option value="name">Nome A-Z</option><option value="reading">Leitura mais recente</option></select><span class="toolbar-spacer"></span><span class="results-count" id="printerResultCount"></span></div>
+            <div id="printerListContent"></div>
+          </div>
+        </section>
+
+        <section class="view" id="tonersView" aria-label="Toners">
+          <div class="panel"><div class="panel-heading"><div><h2>Consumíveis</h2><p>Níveis atuais coletados nas notificações; cartuchos sem leitura não são estimados.</p></div><span class="results-count" id="tonerResultCount"></span></div>
+            <div class="section-toolbar"><select class="select" id="tonerStatusFilter" aria-label="Filtrar toners por estado"><option value="all">Todos os estados</option><option value="critical">Vazio / crítico</option><option value="attention">Abaixo do limite</option><option value="normal">Normal</option></select><select class="select" id="tonerColorFilter" aria-label="Filtrar por cor"><option value="all">Todas as cores</option></select></div>
+            <div id="tonerListContent"></div>
+          </div>
+        </section>
+
+        <section class="view view-notifications" id="notificationsView" aria-label="Notificações">
+          <div class="panel"><div class="panel-heading"><div><h2>Central de notificações</h2><p>Processamento de e-mail e estado dos pedidos são acompanhamentos distintos.</p></div></div>
+            <div class="notification-tabs"><button type="button" data-notification-tab="emails" aria-pressed="true">E-mails processados</button><button type="button" data-notification-tab="requests" aria-pressed="false">Pedidos de reposição <span id="requestPendingCount"></span></button></div>
+            <div id="emailSection"><div class="section-toolbar"><select class="select" id="emailStatusFilter" aria-label="Filtrar e-mails por processamento"><option value="all">Todos</option><option value="PENDING">Pendentes</option><option value="PROCESSING">Em processamento</option><option value="PROCESSED">Processadas</option><option value="FAILED">Falhas</option></select><span class="toolbar-spacer"></span><span class="results-count" id="emailResultCount"></span></div><div class="event-list" id="emailEvents"></div></div>
+            <div id="requestSection" hidden><div class="section-toolbar"><select class="select" id="requestStatusFilter" aria-label="Filtrar pedidos por estado"><option value="all">Todos os estados</option><option value="PENDING">Pendentes</option><option value="SENT">Enviados</option><option value="RESOLVED">Resolvidos</option><option value="CANCELLED">Cancelados</option></select><span class="toolbar-spacer"></span><span class="results-count" id="requestResultCount"></span></div><div class="event-list" id="requestEvents"></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="reportsView" aria-label="Relatórios">
+          <div class="page-heading"><div><h2>Resumo do parque</h2><p>Distribuições calculadas a partir do estado atual e dos erros armazenados.</p></div></div>
+          <div class="report-grid"><section class="panel"><div class="panel-heading"><h2>Estado das impressoras</h2></div><div class="panel-content" id="printerReport"></div></section><section class="panel"><div class="panel-heading"><h2>Estado dos toners</h2></div><div class="panel-content" id="tonerReport"></div></section><section class="panel"><div class="panel-heading"><h2>Erros recentes registrados</h2></div><div class="panel-content" id="errorReport"></div></section><section class="panel"><div class="panel-heading"><h2>Dados disponíveis</h2></div><div class="panel-content"><p class="text-muted">O sistema armazena leituras históricas de toner, mas ainda não oferece uma rota para consultá-las. Gráficos de consumo e tendências não são exibidos sem essa API.</p><p class="text-muted">Modelo do equipamento e comunicação SNMP não fazem parte dos dados atuais.</p></div></section></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="printerDialog" aria-labelledby="dialogTitle"><div class="dialog-head"><div><h2 id="dialogTitle">Detalhes da impressora</h2><div class="text-muted" id="dialogSubtitle"></div></div><button class="icon-button" id="closeDialog" type="button" aria-label="Fechar detalhes">✕</button></div><div class="dialog-body" id="dialogBody"></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="live-alert-region" id="liveAlertRegion" role="region" aria-label="Alertas em tempo real" aria-live="polite" aria-relevant="additions"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const api = '/api';
+    const pageSize = 20;
+    const state = {
+      view: 'overview',
+      printerMode: 'table',
+      notificationTab: 'emails',
+      globalSearch: '',
+      printerStatus: 'all',
+      location: 'all',
+      printerSort: 'priority',
+      tonerStatus: 'all',
+      tonerColor: 'all',
+      emailStatus: 'all',
+      requestStatus: 'all',
+      pages: { printers: 1, overview: 1, toners: 1, emails: 1, requests: 1 },
+      summary: null,
+      printers: [],
+      toners: [],
+      emptyToners: [],
+      lowToners: [],
+      errors: [],
+      emails: [],
+      requests: [],
+      apiOnline: null,
+      liveEventsConnected: false,
+      loading: false,
+      lastSync: null,
+      failures: [],
+    };
+    const seenLiveAlerts = new Set();
+    const tonerColors = {
+      ciano: { name: 'Ciano', color: '#06b6d4' },
+      cyan: { name: 'Ciano', color: '#06b6d4' },
+      amarelo: { name: 'Amarelo', color: '#eab308' },
+      yellow: { name: 'Amarelo', color: '#eab308' },
+      preto: { name: 'Preto', color: '#172b4d' },
+      black: { name: 'Preto', color: '#172b4d' },
+      magenta: { name: 'Magenta', color: '#d946ef' },
+    };
+    const viewCopy = {
+      overview: ['Visão geral', 'Acompanhe equipamentos, consumíveis e ocorrências recentes.'],
+      printers: ['Impressoras', 'Localize equipamentos, compare níveis e consulte dados registrados.'],
+      toners: ['Toners', 'Acompanhe cada consumível sem estimativas ou níveis inventados.'],
+      notifications: ['Notificações', 'Consulte o processamento de e-mails e gerencie pedidos de reposição.'],
+      reports: ['Relatórios', 'Distribuições e ocorrências derivadas dos registros disponíveis.'],
+    };
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const toDate = (value) => value ? new Date(value) : null;
+    const formatDate = (value) => { const date = toDate(value); return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Sem leitura'; };
+    const byId = (id) => document.getElementById(id);
+    const normalizeColor = (value) => {
+      const key = String(value ?? '').toLocaleLowerCase('pt-BR');
+      if (key.includes('cian') || key.includes('cyan')) return tonerColors.ciano;
+      if (key.includes('amar') || key.includes('yellow')) return tonerColors.amarelo;
+      if (key.includes('pret') || key.includes('black')) return tonerColors.preto;
+      if (key.includes('magen')) return tonerColors.magenta;
+      return { name: value || 'Toner', color: '#64748b' };
+    };
+    const fetchJson = async (path) => {
+      const response = await fetch(path, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('A API respondeu ' + response.status + ' para ' + path);
+      return response.json();
+    };
+    const fetchCollection = async (path) => {
+      const limit = 100;
+      const first = await fetchJson(path + '?page=1&limit=' + limit);
+      const items = first.items || [];
+      const pageCount = Math.ceil((first.total || items.length) / limit);
+      if (pageCount <= 1) return items;
+      const laterPages = await Promise.all(Array.from({ length: pageCount - 1 }, (_, index) => fetchJson(path + '?page=' + (index + 2) + '&limit=' + limit)));
+      return items.concat(...laterPages.map((page) => page.items || []));
+    };
+    const toast = (message) => {
+      const element = byId('toast');
+      element.textContent = message;
+      element.hidden = false;
+      window.clearTimeout(toast.timer);
+      toast.timer = window.setTimeout(() => { element.hidden = true; }, 3500);
+    };
+    const setConnection = (online) => {
+      state.apiOnline = online;
+      const connection = byId('apiConnection');
+      connection.classList.toggle('is-online', online === true);
+      connection.classList.toggle('is-offline', online === false);
+      byId('connectionTitle').textContent = online ? 'API online' : 'API indisponível';
+      byId('connectionDetail').textContent = online
+        ? state.liveEventsConnected ? 'Alertas em tempo real conectados' : 'Atualização automática ativa'
+        : 'Não foi possível consultar o serviço';
+    };
+    function updateNotificationPermissionButton() {
+      const button = byId('notificationPermission');
+      const supported = 'Notification' in window;
+      button.hidden = !supported;
+      if (!supported) return;
+      const granted = Notification.permission === 'granted';
+      button.title = granted ? 'Notificações do Windows ativadas' : 'Ativar notificações do Windows';
+      button.setAttribute('aria-label', button.title);
+      button.setAttribute('aria-pressed', String(granted));
+      button.style.color = granted ? 'var(--blue)' : '';
+    }
+    function openPrinterFromAlert(printerName) {
+      state.globalSearch = printerName;
+      byId('globalSearch').value = printerName;
+      state.printerStatus = 'all';
+      state.location = 'all';
+      switchView('printers');
+    }
+    function showLiveAlert(payload) {
+      if (!payload) return;
+      const alertKey = payload.externalId || [payload.lowestToner?.printerName, payload.lowestToner?.tonerColor, payload.lowestToner?.lastReadAt, payload.processedAt].join(':');
+      if (alertKey && seenLiveAlerts.has(alertKey)) return;
+      if (alertKey) {
+        seenLiveAlerts.add(alertKey);
+        if (seenLiveAlerts.size > 100) seenLiveAlerts.delete(seenLiveAlerts.values().next().value);
+      }
+
+      const toner = payload.lowestToner;
+      const printerError = (payload.printerErrors || [])[0];
+      if (!toner && !printerError) return;
+
+      const isEmpty = toner?.status === 'EMPTY';
+      const title = toner ? (isEmpty ? 'Toner vazio' : 'Toner em atenção') : 'Alerta da impressora';
+      const message = toner
+        ? (toner.printerName || 'Impressora') + ' · ' + normalizeColor(toner.tonerColor).name + ' com ' + Number(toner.percentage) + '%'
+        : (printerError.printerName || 'Impressora') + ' · ' + (printerError.errorType || 'Falha detectada');
+      const readTime = toner?.lastReadAt ? 'Última leitura: ' + formatDate(toner.lastReadAt) : 'E-mail recebido: ' + formatDate(payload.receivedAt);
+      const extraCount = Math.max(0, (payload.alertReadings || []).length - 1);
+      const detail = extraCount ? readTime + ' · mais ' + extraCount + ' toner(es) em alerta neste e-mail' : readTime;
+      const nativeBody = message + '\n' + detail;
+
+      if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+        const systemNotification = new Notification(title, { body: nativeBody, tag: 'papercut-' + alertKey, renotify: true });
+        systemNotification.onclick = () => {
+          window.focus();
+          if (toner?.printerName) openPrinterFromAlert(toner.printerName);
+          systemNotification.close();
+        };
+      } else {
+        const card = document.createElement('article');
+        card.className = 'live-alert' + (isEmpty ? ' is-empty' : '') + (!toner ? ' is-error' : '');
+        const icon = document.createElement('span');
+        icon.className = 'live-alert-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = isEmpty ? '!' : toner ? '%' : 'i';
+        const copy = document.createElement('div');
+        const brand = document.createElement('div');
+        brand.className = 'live-alert-brand';
+        brand.textContent = 'PaperCut Monitor · agora';
+        const heading = document.createElement('div');
+        heading.className = 'live-alert-title';
+        heading.textContent = title;
+        const body = document.createElement('div');
+        body.className = 'live-alert-message';
+        body.textContent = message;
+        const time = document.createElement('div');
+        time.className = 'live-alert-time';
+        time.textContent = detail;
+        copy.append(brand, heading, body, time);
+        if (toner?.printerName) {
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = 'live-alert-action';
+          action.textContent = 'Ver impressora';
+          action.addEventListener('click', () => openPrinterFromAlert(toner.printerName));
+          copy.append(action);
+        }
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'live-alert-close';
+        close.setAttribute('aria-label', 'Fechar notificação');
+        close.textContent = '×';
+        close.addEventListener('click', () => card.remove());
+        card.append(icon, copy, close);
+        byId('liveAlertRegion').prepend(card);
+        window.setTimeout(() => card.remove(), 12000);
+      }
+
+      void loadData({ quiet: true });
+    }
+    function connectLiveAlerts() {
+      if (typeof window.io !== 'function') return;
+      const socket = window.io();
+      socket.on('connect', () => {
+        state.liveEventsConnected = true;
+        if (state.apiOnline) setConnection(true);
+      });
+      socket.on('disconnect', () => {
+        state.liveEventsConnected = false;
+        if (state.apiOnline) setConnection(true);
+      });
+      socket.on('PAPERCUT_NOTIFICATION', showLiveAlert);
+    }
+    const tonerState = (toner) => {
+      const id = toner.id;
+      const pct = Number(toner.currentPercentage ?? 0);
+      if (state.emptyToners.some((item) => item.id === id) || pct <= 0) return 'critical';
+      if (state.lowToners.some((item) => item.id === id) || pct <= 20) return 'attention';
+      return 'normal';
+    };
+    const printerState = (printer) => {
+      if (!printer.toners.length) return 'unknown';
+      const statuses = printer.toners.map(tonerState);
+      if (statuses.includes('critical')) return 'critical';
+      if (statuses.includes('attention')) return 'attention';
+      return 'normal';
+    };
+    const statusLabel = (status) => ({ critical: 'Crítico', attention: 'Atenção', normal: 'Normal', unknown: 'Sem leitura' })[status] || status;
+    const statusBadge = (status) => '<span class="status-badge status-' + status + '">' + statusLabel(status) + '</span>';
+    const emailStatusLabel = (status) => ({ PENDING: 'Pendente', PROCESSING: 'Em processamento', PROCESSED: 'Processada', FAILED: 'Falha' })[status] || status || 'Desconhecido';
+    const requestStatusLabel = (status) => ({ PENDING: 'Pendente', SENT: 'Enviado', RESOLVED: 'Resolvido', CANCELLED: 'Cancelado' })[status] || status || 'Desconhecido';
+    const emailBadge = (status) => '<span class="status-badge status-' + String(status || 'unknown').toLowerCase() + '">' + escapeHtml(emailStatusLabel(status)) + '</span>';
+    const requestBadge = (status) => '<span class="status-badge status-' + String(status || 'unknown').toLowerCase() + '">' + escapeHtml(requestStatusLabel(status)) + '</span>';
+    const printerName = (item) => item && item.printer ? item.printer.name || 'Impressora' : 'Impressora';
+    const isDemoPrinter = (printer) => /^DEMO\s*-/i.test(String(printer && printer.name || '').trim());
+    const realPrinters = () => (state.printers || []).filter((printer) => !isDemoPrinter(printer));
+    const isDemoToner = (toner) => {
+      const parent = toner.printer || state.printers.find((printer) => printer.id === toner.printerId) || {};
+      return isDemoPrinter(parent);
+    };
+    const realToners = () => (state.toners || []).filter((toner) => !isDemoToner(toner));
+    const realLowToners = () => (state.lowToners || []).filter((toner) => !isDemoToner(toner));
+    const realEmptyToners = () => (state.emptyToners || []).filter((toner) => !isDemoToner(toner));
+    const isDemoEmail = (email) => String(email.externalId || '').startsWith('demo-monitor-') || /^\[DEMO\]/i.test(String(email.subject || '').trim());
+    const realEmails = () => (state.emails || []).filter((email) => !isDemoEmail(email));
+    const isDemoRequest = (request) => isDemoPrinter(request.toner && request.toner.printer);
+    const realRequests = () => (state.requests || []).filter((request) => !isDemoRequest(request));
+    const realErrors = () => (state.errors || []).filter((error) => {
+      const sourceIsDemo = String(error.sourceEmailId || '').startsWith('demo-monitor-');
+      const relatedPrinter = error.printer || state.printers.find((printer) => printer.id === error.printerId);
+      return !sourceIsDemo && !isDemoPrinter(relatedPrinter);
+    });
+
+    async function loadData({ quiet = false } = {}) {
+      if (state.loading) return;
+      const hadPreviousReadings = state.lastSync !== null;
+      const previousReadings = new Map(realToners().map((toner) => [toner.id, { lastSeenAt: toner.lastSeenAt, percentage: toner.currentPercentage }]));
+      state.loading = true;
+      byId('refreshButton').disabled = true;
+      byId('refreshButton').setAttribute('aria-busy', 'true');
+      if (!quiet && !state.lastSync) showNotice('Carregando dados do monitor...');
+      const jobs = [
+        fetchJson(api + '/health'),
+        fetchJson(api + '/dashboard'),
+        fetchCollection(api + '/printers'),
+        fetchCollection(api + '/toners'),
+        fetchCollection(api + '/toners/empty'),
+        fetchCollection(api + '/toners/low'),
+        fetchCollection(api + '/printer-errors'),
+        fetchCollection(api + '/emails'),
+        fetchCollection(api + '/replenishment-requests'),
+      ];
+      const results = await Promise.allSettled(jobs);
+      state.failures = [];
+      const take = (index, key) => {
+        const result = results[index];
+        if (result.status === 'fulfilled') state[key] = result.value;
+        else state.failures.push(result.reason instanceof Error ? result.reason.message : 'Falha ao consultar ' + key);
+      };
+      if (results[0].status === 'fulfilled') setConnection(true);
+      else { setConnection(false); state.failures.push('Não foi possível verificar a API.'); }
+      take(1, 'summary');
+      take(2, 'printers');
+      take(3, 'toners');
+      take(4, 'emptyToners');
+      take(5, 'lowToners');
+      take(6, 'errors');
+      take(7, 'emails');
+      take(8, 'requests');
+      if (hadPreviousReadings && !state.liveEventsConnected && results[3].status === 'fulfilled') {
+        const changedReadings = realToners().filter((toner) => {
+          const previous = previousReadings.get(toner.id);
+          return previous && previous.lastSeenAt !== toner.lastSeenAt && Number(toner.currentPercentage) <= 20;
+        });
+        if (changedReadings.length) {
+          changedReadings.sort((a, b) => Number(a.currentPercentage) - Number(b.currentPercentage));
+          const lowest = changedReadings[0];
+          showLiveAlert({
+            externalId: 'poll-' + lowest.id + '-' + lowest.lastSeenAt,
+            lowestToner: {
+              printerName: lowest.printer?.name || 'Impressora',
+              tonerColor: lowest.color,
+              percentage: lowest.currentPercentage,
+              status: Number(lowest.currentPercentage) <= 0 ? 'EMPTY' : 'ATTENTION',
+              lastReadAt: lowest.lastSeenAt,
+            },
+            alertReadings: changedReadings,
+          });
+        }
+      }
+      if (state.failures.length) {
+        showNotice('Dados parciais: ' + state.failures.join(' '), true);
+      } else {
+        byId('loadNotice').hidden = true;
+        state.lastSync = new Date();
+      }
+      state.loading = false;
+      byId('refreshButton').disabled = false;
+      byId('refreshButton').removeAttribute('aria-busy');
+      byId('syncTime').textContent = state.lastSync ? 'Atualizado às ' + state.lastSync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Sincronização incompleta';
+      render();
+    }
+    function showNotice(message, isError = false) {
+      const element = byId('loadNotice');
+      element.textContent = message;
+      element.classList.toggle('notice-error', isError);
+      element.hidden = false;
+    }
+    function buildPrinters() {
+      const byPrinter = new Map(realPrinters().map((printer) => [printer.id, { ...printer, toners: [] }]));
+      for (const toner of realToners()) {
+        const id = toner.printerId || (toner.printer && toner.printer.id);
+        if (!byPrinter.has(id)) byPrinter.set(id, { id, name: toner.printer && toner.printer.name || 'Impressora', hostname: null, location: null, toners: [] });
+        byPrinter.get(id).toners.push(toner);
+      }
+      return Array.from(byPrinter.values());
+    }
+    function getLastReading(printer) {
+      return printer.toners.map((toner) => toDate(toner.lastSeenAt)).filter((date) => date && !Number.isNaN(date.getTime())).sort((a, b) => b - a)[0] || null;
+    }
+    function matchesSearch(printer) {
+      const q = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      if (!q) return true;
+      return [printer.name, printer.hostname, printer.location, ...printer.toners.map((toner) => toner.color)].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(q));
+    }
+    function filteredPrinters({ overview = false } = {}) {
+      const statusFilter = overview ? byId('overviewStatusFilter').value : state.printerStatus;
+      const items = buildPrinters().filter((printer) => matchesSearch(printer) && (statusFilter === 'all' || printerState(printer) === statusFilter) && (overview || state.location === 'all' || printer.location === state.location));
+      const readingTime = (printer) => getLastReading(printer)?.getTime() || 0;
+      items.sort((a, b) => {
+        if (state.printerSort === 'name') return String(a.name).localeCompare(String(b.name), 'pt-BR');
+        if (state.printerSort === 'reading') return readingTime(b) - readingTime(a);
+        const priority = { critical: 0, attention: 1, unknown: 2, normal: 3 };
+        return priority[printerState(a)] - priority[printerState(b)] || String(a.name).localeCompare(String(b.name), 'pt-BR');
+      });
+      return items;
+    }
+    function tonerMarkup(toner) {
+      const color = normalizeColor(toner.color);
+      const pct = Math.max(0, Math.min(100, Number(toner.currentPercentage ?? 0)));
+      return '<div class="toner-line" title="' + escapeHtml(color.name) + ': ' + pct + '%"><span class="toner-dot" style="--toner-color:' + color.color + '"></span><span class="toner-name">' + escapeHtml(color.name) + '</span><span class="toner-track" role="progressbar" aria-label="' + escapeHtml(color.name) + '" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span class="toner-fill" style="width:' + pct + '%;--toner-color:' + color.color + '"></span></span><span class="toner-percent">' + pct + '%</span></div>';
+    }
+    function emptyState(title, detail = '') {
+      return '<div class="empty-state"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(detail) + '</div>';
+    }
+    function pageSlice(items, key) {
+      const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+      state.pages[key] = Math.min(Math.max(1, state.pages[key]), pageCount);
+      const page = state.pages[key];
+      const start = (page - 1) * pageSize;
+      const rows = items.slice(start, start + pageSize);
+      return { rows, page, pageCount, start, end: Math.min(start + pageSize, items.length), total: items.length };
+    }
+    function paginationMarkup(data, key) {
+      return '<div class="pagination"><span class="results-count">' + (data.total ? (data.start + 1) + '–' + data.end + ' de ' + data.total : '0 resultados') + '</span><div class="pagination-controls"><button class="page-button" type="button" data-page-key="' + key + '" data-page="' + (data.page - 1) + '" aria-label="Página anterior" ' + (data.page <= 1 ? 'disabled' : '') + '>‹</button><span class="page-current">Página ' + data.page + ' de ' + data.pageCount + '</span><button class="page-button" type="button" data-page-key="' + key + '" data-page="' + (data.page + 1) + '" aria-label="Próxima página" ' + (data.page >= data.pageCount ? 'disabled' : '') + '>›</button></div></div>';
+    }
+    function printerRow(printer) {
+      const hostname = printer.hostname ? '<span class="printer-meta">' + escapeHtml(printer.hostname) + '</span>' : '';
+      const location = printer.location ? escapeHtml(printer.location) : '<span class="text-muted">—</span>';
+      const toners = printer.toners.length ? printer.toners.slice().sort((a, b) => Number(a.currentPercentage) - Number(b.currentPercentage)).map(tonerMarkup).join('') : '<span class="text-muted">Sem leitura de toner</span>';
+      const lastReading = getLastReading(printer);
+      return '<tr><td><div class="printer-cell"><span class="printer-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><span><span class="printer-title">' + escapeHtml(printer.name) + '</span>' + hostname + '</span></div></td><td>' + location + '</td><td><div class="toner-stack">' + toners + '</div></td><td>' + statusBadge(printerState(printer)) + '</td><td class="last-seen">' + (lastReading ? formatDate(lastReading) : 'Sem leitura') + '</td><td><button class="row-action" type="button" data-printer-details="' + escapeHtml(printer.id) + '">Detalhes</button></td></tr>';
+    }
+    function renderPrinterTable(items, key, compact = false) {
+      const data = pageSlice(items, key);
+      if (!data.total) return emptyState('Nenhuma impressora encontrada', 'Ajuste a busca ou os filtros para ampliar os resultados.');
+      const heading = '<div class="table-wrap"><table><thead><tr><th>Impressora</th><th>Localização</th><th>Toners</th><th>Estado</th><th>Última leitura</th><th>Ações</th></tr></thead><tbody>';
+      return heading + data.rows.map(printerRow).join('') + '</tbody></table></div>' + paginationMarkup(data, key);
+    }
+    function renderPrinterCards(items, key) {
+      const data = pageSlice(items, key);
+      if (!data.total) return emptyState('Nenhuma impressora encontrada', 'Ajuste a busca ou os filtros para ampliar os resultados.');
+      const cards = data.rows.map((printer) => {
+        const toners = printer.toners.length ? printer.toners.map(tonerMarkup).join('') : '<span class="text-muted">Sem leitura de toner</span>';
+        const reading = getLastReading(printer);
+        const metadata = [printer.location, printer.hostname].filter(Boolean).map(escapeHtml).join(' · ');
+        return '<article class="printer-card"><div class="printer-cell"><span class="printer-glyph" aria-hidden="true">▣</span><span><span class="printer-title">' + escapeHtml(printer.name) + '</span>' + (metadata ? '<span class="printer-meta">' + metadata + '</span>' : '') + '</span></div><div class="toner-stack">' + toners + '</div><div class="card-footer">' + statusBadge(printerState(printer)) + '<span class="text-muted">' + (reading ? formatDate(reading) : 'Sem leitura') + '</span><button class="row-action" type="button" data-printer-details="' + escapeHtml(printer.id) + '">Detalhes</button></div></article>';
+      }).join('');
+      return '<div class="panel-content"><div class="cards-grid">' + cards + '</div></div>' + paginationMarkup(data, key);
+    }
+    function printerListMarkup(items, key, compact = false) {
+      return state.printerMode === 'cards' && !compact ? renderPrinterCards(items, key) : renderPrinterTable(items, key, compact);
+    }
+    function notificationCard(email, full = false) {
+      const status = email.status || 'PENDING';
+      const error = status === 'FAILED' && email.errorMessage ? '<div class="notification-subtitle">' + escapeHtml(email.errorMessage) + '</div>' : '';
+      return '<article class="notification-item"><span class="notification-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></span><div class="notification-title">' + escapeHtml(email.subject || 'E-mail sem assunto') + '</div><div class="notification-subtitle">' + escapeHtml(emailStatusLabel(status)) + (email.processedAt ? ' · Processado em ' + formatDate(email.processedAt) : '') + '</div>' + error + '<div class="notification-time">Recebido ' + formatDate(email.receivedAt) + '</div></article>';
+    }
+    function filteredEmails() {
+      const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      return realEmails().filter((email) => (state.emailStatus === 'all' || email.status === state.emailStatus) && (!query || [email.subject, email.errorMessage].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
+    }
+    function renderOverviewNotifications() {
+      const items = realEmails().slice().sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt)).slice(0, 5);
+      byId('overviewNotifications').innerHTML = items.length ? items.map((item) => notificationCard(item)).join('') : emptyState('Nenhum e-mail processado', 'Notificações novas aparecerão aqui após a coleta.');
+    }
+    function renderEmails() {
+      const items = filteredEmails();
+      const data = pageSlice(items, 'emails');
+      byId('emailResultCount').textContent = data.total + (data.total === 1 ? ' e-mail' : ' e-mails');
+      byId('emailEvents').innerHTML = data.total ? data.rows.map((email) => {
+        const failure = email.status === 'FAILED' && email.errorMessage ? '<div class="notification-subtitle">Motivo: ' + escapeHtml(email.errorMessage) + '</div>' : '';
+        return '<article class="event-card"><div class="event-main"><div class="notification-title">' + escapeHtml(email.subject || 'E-mail sem assunto') + '</div><div class="notification-subtitle">Recebido em ' + formatDate(email.receivedAt) + (email.processedAt ? ' · Processado em ' + formatDate(email.processedAt) : '') + '</div>' + failure + '</div><div class="event-actions">' + emailBadge(email.status) + '</div></article>';
+      }).join('') : emptyState('Nenhuma notificação corresponde aos filtros', 'O estado de processamento do e-mail não indica se o problema físico foi resolvido.');
+      byId('emailEvents').insertAdjacentHTML('beforeend', paginationMarkup(data, 'emails'));
+    }
+    function filteredRequests() {
+      const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      return realRequests().filter((request) => (state.requestStatus === 'all' || request.status === state.requestStatus) && (!query || [request.toner && request.toner.printer && request.toner.printer.name, request.toner && request.toner.color, request.supplier && request.supplier.name].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
+    }
+    function renderRequests() {
+      const items = filteredRequests();
+      const data = pageSlice(items, 'requests');
+      byId('requestResultCount').textContent = data.total + (data.total === 1 ? ' pedido' : ' pedidos');
+      byId('requestEvents').innerHTML = data.total ? data.rows.map((request) => {
+        const toner = request.toner || {};
+        const printer = toner.printer || {};
+        const actions = request.status === 'PENDING' ? '<button class="button button-quiet" type="button" data-request-action="send" data-request-id="' + escapeHtml(request.id) + '">Marcar como enviado</button><button class="button button-quiet" type="button" data-request-action="resolve" data-request-id="' + escapeHtml(request.id) + '">Resolver pedido</button>' : '';
+        return '<article class="event-card"><div class="event-main"><div class="notification-title">Reposição · ' + escapeHtml(printer.name || 'Impressora') + ' · ' + escapeHtml(normalizeColor(toner.color).name) + '</div><div class="notification-subtitle">Criado em ' + formatDate(request.requestedAt) + (request.supplier ? ' · Fornecedor: ' + escapeHtml(request.supplier.name) : '') + '</div><div class="notification-subtitle">Pedido de suprimento; este estado é independente do processamento do e-mail.</div></div><div class="event-actions">' + requestBadge(request.status) + actions + '</div></article>';
+      }).join('') : emptyState('Nenhum pedido corresponde aos filtros', 'Pedidos de reposição são criados quando uma leitura atende à regra de toner vazio.');
+      byId('requestEvents').insertAdjacentHTML('beforeend', paginationMarkup(data, 'requests'));
+    }
+    function filteredToners() {
+      const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      const items = realToners().filter((toner) => {
+        const color = normalizeColor(toner.color);
+        const parent = toner.printer || state.printers.find((printer) => printer.id === toner.printerId) || {};
+        return (state.tonerStatus === 'all' || tonerState(toner) === state.tonerStatus) && (state.tonerColor === 'all' || color.name === state.tonerColor) && (!query || [parent.name, parent.location, toner.color].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query)));
+      });
+      const priority = { critical: 0, attention: 1, normal: 2 };
+      return items.sort((a, b) => priority[tonerState(a)] - priority[tonerState(b)] || Number(a.currentPercentage) - Number(b.currentPercentage));
+    }
+    function renderToners() {
+      const items = filteredToners();
+      const data = pageSlice(items, 'toners');
+      byId('tonerResultCount').textContent = data.total + (data.total === 1 ? ' consumível' : ' consumíveis');
+      if (!data.total) { byId('tonerListContent').innerHTML = emptyState('Nenhum toner corresponde aos filtros', 'Não há níveis estimados para consumíveis sem leitura.'); return; }
+      const body = data.rows.map((toner) => {
+        const parent = toner.printer || state.printers.find((printer) => printer.id === toner.printerId) || {};
+        const color = normalizeColor(toner.color);
+        return '<tr><td>' + escapeHtml(parent.name || 'Impressora') + '</td><td><span class="toner-dot" style="--toner-color:' + color.color + ';display:inline-block;vertical-align:middle;margin-right:7px"></span>' + escapeHtml(color.name) + '</td><td><div class="toner-stack toner-table">' + tonerMarkup(toner) + '</div></td><td>' + statusBadge(tonerState(toner)) + '</td><td class="last-seen">' + formatDate(toner.lastSeenAt) + '</td></tr>';
+      }).join('');
+      byId('tonerListContent').innerHTML = '<div class="table-wrap"><table><thead><tr><th>Impressora</th><th>Cor</th><th>Nível</th><th>Estado</th><th>Última leitura</th></tr></thead><tbody>' + body + '</tbody></table></div>' + paginationMarkup(data, 'toners');
+    }
+    function renderMetrics() {
+      const printers = realPrinters();
+      const toners = realToners();
+      const emptyToners = realEmptyToners();
+      const criticalPrinters = new Set(emptyToners.map((toner) => toner.printerId || toner.printer && toner.printer.id).filter(Boolean)).size;
+      const pendingRequests = realRequests().filter((request) => request.status === 'PENDING').length;
+      const metrics = [
+        { key: 'printers', label: 'Impressoras monitoradas', value: printers.length, hint: 'Equipamentos cadastrados', icon: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>', view: 'printers', filter: 'critical' },
+        { key: 'critical', label: 'Impressoras críticas', value: criticalPrinters, hint: 'Com ao menos um toner vazio', icon: '<svg viewBox="0 0 24 24"><path d="m12 3 10 18H2L12 3z"/><path d="M12 9v5m0 3h.01"/></svg>', view: 'printers', filter: 'critical', className: 'metric-critical' },
+        { key: 'low', label: 'Toners abaixo do limite', value: realLowToners().length, hint: 'Consumíveis em atenção', icon: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>', view: 'toners', filter: 'attention', className: 'metric-low' },
+        { key: 'empty', label: 'Toners vazios', value: emptyToners.length, hint: 'No limite configurado', icon: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16h6"/></svg>', view: 'toners', filter: 'critical', className: 'metric-empty' },
+        { key: 'pending', label: 'Reposições pendentes', value: pendingRequests, hint: 'Pedidos aguardando ação', icon: '<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 7l8 6 8-6"/></svg>', view: 'notifications', filter: 'pending', className: 'metric-pending' },
+      ];
+      byId('metrics').innerHTML = metrics.map((metric) => '<button class="metric ' + (metric.className || '') + '" type="button" data-metric-view="' + metric.view + '" data-metric-filter="' + metric.filter + '"><span class="metric-icon" aria-hidden="true">' + metric.icon + '</span><span class="metric-copy"><span class="metric-label">' + metric.label + '</span><span class="metric-value">' + metric.value + '</span><span class="metric-hint">' + metric.hint + '</span></span></button>').join('');
+    }
+    function updateLocations() {
+      const select = byId('locationFilter');
+      const current = select.value;
+      const locations = Array.from(new Set(realPrinters().map((printer) => printer.location).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      select.innerHTML = '<option value="all">Todos os locais</option>' + locations.map((location) => '<option value="' + escapeHtml(location) + '">' + escapeHtml(location) + '</option>').join('');
+      if (locations.includes(current)) select.value = current;
+      const colorSelect = byId('tonerColorFilter');
+      const currentColor = colorSelect.value;
+      const colors = Array.from(new Set(realToners().map((toner) => normalizeColor(toner.color).name))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      colorSelect.innerHTML = '<option value="all">Todas as cores</option>' + colors.map((color) => '<option value="' + escapeHtml(color) + '">' + escapeHtml(color) + '</option>').join('');
+      if (colors.includes(currentColor)) colorSelect.value = currentColor;
+    }
+    function renderPrinterViews() {
+      const overviewItems = filteredPrinters({ overview: true });
+      const fullItems = filteredPrinters();
+      const overview = overviewItems.slice(0, 8);
+      byId('overviewPrinterContent').innerHTML = printerListMarkup(overview, 'overview');
+      byId('printerListContent').innerHTML = printerListMarkup(fullItems, 'printers');
+      byId('printerResultCount').textContent = fullItems.length + (fullItems.length === 1 ? ' equipamento' : ' equipamentos');
+      const overviewStatus = byId('overviewStatusFilter').value;
+      byId('printerStatusFilter').value = state.printerStatus;
+      if (state.view !== 'overview' && overviewStatus !== state.printerStatus) byId('overviewStatusFilter').value = state.printerStatus;
+      document.querySelectorAll('[data-printer-mode]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.printerMode === state.printerMode)));
+    }
+    function reportBar(label, value, total, color) {
+      const pct = total ? Math.round((value / total) * 100) : 0;
+      return '<div class="report-row"><span>' + escapeHtml(label) + '</span><span class="report-track"><span class="report-fill" style="display:block;width:' + pct + '%;background:' + color + '"></span></span><strong>' + value + '</strong></div>';
+    }
+    function renderReports() {
+      const printers = realPrinters();
+      const toners = realToners();
+      const errors = realErrors();
+      const printerTotal = printers.length;
+      const statuses = { critical: 0, attention: 0, normal: 0, unknown: 0 };
+      buildPrinters().forEach((printer) => { statuses[printerState(printer)] += 1; });
+      byId('printerReport').innerHTML = printerTotal ? reportBar('Crítico', statuses.critical, printerTotal, '#dc2626') + reportBar('Atenção', statuses.attention, printerTotal, '#d97706') + reportBar('Normal', statuses.normal, printerTotal, '#16a34a') + reportBar('Sem leitura', statuses.unknown, printerTotal, '#94a3b8') : emptyState('Sem impressoras cadastradas');
+      const totalToners = toners.length;
+      const tonerCounts = { critical: 0, attention: 0, normal: 0 };
+      toners.forEach((toner) => { tonerCounts[tonerState(toner)] += 1; });
+      byId('tonerReport').innerHTML = totalToners ? reportBar('Vazio / crítico', tonerCounts.critical, totalToners, '#dc2626') + reportBar('Atenção', tonerCounts.attention, totalToners, '#d97706') + reportBar('Normal', tonerCounts.normal, totalToners, '#16a34a') : emptyState('Sem leituras de toner');
+      const errorCounts = new Map();
+      errors.forEach((error) => errorCounts.set(error.errorType, (errorCounts.get(error.errorType) || 0) + 1));
+      byId('errorReport').innerHTML = errorCounts.size ? Array.from(errorCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name, count]) => reportBar(name, count, errors.length, '#1677f9')).join('') : emptyState('Nenhum erro registrado');
+    }
+    function updatePageMeta() {
+      byId('pageMeta').textContent = state.view === 'printers' ? realPrinters().length + ' cadastradas' : state.view === 'toners' ? realToners().length + ' consumíveis' : state.view === 'notifications' ? realEmails().length + ' e-mails · ' + realRequests().length + ' pedidos' : '';
+    }
+    function render() {
+      renderMetrics();
+      updateLocations();
+      renderPrinterViews();
+      renderOverviewNotifications();
+      renderToners();
+      renderEmails();
+      renderRequests();
+      renderReports();
+      updatePageMeta();
+      const emails = realEmails();
+      const requests = realRequests();
+      const pendingEmails = emails.filter((email) => email.status === 'PENDING' || email.status === 'PROCESSING' || email.status === 'FAILED').length;
+      byId('notificationCount').textContent = pendingEmails;
+      byId('notificationCount').hidden = pendingEmails === 0;
+      byId('requestPendingCount').textContent = requests.some((request) => request.status === 'PENDING') ? '(' + requests.filter((request) => request.status === 'PENDING').length + ')' : '';
+    }
+    function switchView(view) {
+      if (!viewCopy[view]) return;
+      state.view = view;
+      document.querySelectorAll('.view').forEach((section) => section.classList.toggle('is-active', section.id === view + 'View'));
+      document.querySelectorAll('.nav-button[data-view]').forEach((button) => {
+        if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+      byId('pageTitle').textContent = viewCopy[view][0];
+      byId('pageDescription').textContent = viewCopy[view][1];
+      byId('appShell').classList.toggle('view-notifications', view === 'notifications');
+      document.body.classList.remove('mobile-nav-open');
+      render();
+    }
+    function setNotificationTab(tab) {
+      state.notificationTab = tab;
+      byId('emailSection').hidden = tab !== 'emails';
+      byId('requestSection').hidden = tab !== 'requests';
+      document.querySelectorAll('[data-notification-tab]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.notificationTab === tab)));
+    }
+    function navigateMetric(view, filter) {
+      if (view === 'printers') state.printerStatus = filter;
+      if (view === 'toners') state.tonerStatus = filter;
+      if (view === 'notifications') { state.requestStatus = 'PENDING'; setNotificationTab('requests'); }
+      switchView(view);
+    }
+    async function openPrinterDetails(id) {
+      const dialog = byId('printerDialog');
+      byId('dialogBody').innerHTML = '<div class="empty-state">Carregando detalhes...</div>';
+      dialog.showModal();
+      try {
+        const printer = await fetchJson(api + '/printers/' + encodeURIComponent(id));
+        const relatedErrors = realErrors().filter((error) => error.printerId === id || error.printer && error.printer.id === id).slice(0, 8);
+        byId('dialogTitle').textContent = printer.name || 'Impressora';
+        byId('dialogSubtitle').textContent = printer.hostname || '';
+        const toners = (printer.toners || []).map((toner) => '<div class="detail-field"><div class="detail-label">' + escapeHtml(normalizeColor(toner.color).name) + '</div><div class="detail-value">' + Number(toner.currentPercentage ?? 0) + '% · ' + escapeHtml(statusLabel(tonerState(toner))) + '</div><div class="text-muted">Última leitura: ' + formatDate(toner.lastSeenAt) + '</div></div>').join('') || '<div class="text-muted">Nenhuma leitura de toner disponível.</div>';
+        const errors = relatedErrors.length ? relatedErrors.map((error) => '<div class="detail-field"><div class="detail-value">' + escapeHtml(error.errorType) + '</div><div class="text-muted">' + formatDate(error.detectedAt) + '</div></div>').join('') : '<div class="text-muted">Nenhum erro registrado para este equipamento.</div>';
+        const locationField = printer.location ? '<div class="detail-field"><div class="detail-label">Localização</div><div class="detail-value">' + escapeHtml(printer.location) + '</div></div>' : '';
+        const hostnameField = printer.hostname ? '<div class="detail-field"><div class="detail-label">Hostname</div><div class="detail-value">' + escapeHtml(printer.hostname) + '</div></div>' : '';
+        byId('dialogBody').innerHTML = '<div class="detail-grid">' + locationField + hostnameField + '<div class="detail-field"><div class="detail-label">Cadastro atualizado</div><div class="detail-value">' + formatDate(printer.updatedAt) + '</div></div><div class="detail-field"><div class="detail-label">Estado derivado dos toners</div><div class="detail-value">' + escapeHtml(statusLabel(printerState({ ...printer, toners: printer.toners || [] }))) + '</div></div></div><section><h3>Níveis atuais</h3><div class="detail-grid">' + toners + '</div></section><section><h3>Erros registrados</h3><div class="detail-grid">' + errors + '</div></section>';
+      } catch (error) {
+        byId('dialogBody').innerHTML = '<div class="error-box">Não foi possível carregar os detalhes desta impressora. ' + escapeHtml(error.message) + '</div>';
+      }
+    }
+    async function updateRequest(id, action, button) {
+      const previousText = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Salvando...';
+      const method = action === 'send' ? 'POST' : 'PATCH';
+      const suffix = action === 'send' ? 'send' : 'resolve';
+      try {
+        const response = await fetch(api + '/replenishment-requests/' + encodeURIComponent(id) + '/' + suffix, { method, headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('A API respondeu ' + response.status);
+        toast(action === 'send' ? 'Pedido marcado como enviado.' : 'Pedido resolvido.');
+        await loadData({ quiet: true });
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = previousText;
+        toast('Não foi possível atualizar o pedido: ' + error.message);
+      }
+    }
+    function handleClick(event) {
+      const nav = event.target.closest('[data-view]');
+      if (nav) return switchView(nav.dataset.view);
+      const openView = event.target.closest('[data-open-view]');
+      if (openView) return switchView(openView.dataset.openView);
+      const metric = event.target.closest('[data-metric-view]');
+      if (metric) return navigateMetric(metric.dataset.metricView, metric.dataset.metricFilter);
+      const mode = event.target.closest('[data-printer-mode]');
+      if (mode) { state.printerMode = mode.dataset.printerMode; return renderPrinterViews(); }
+      const tab = event.target.closest('[data-notification-tab]');
+      if (tab) return setNotificationTab(tab.dataset.notificationTab);
+      const page = event.target.closest('[data-page-key]');
+      if (page && !page.disabled) { state.pages[page.dataset.pageKey] = Number(page.dataset.page); return render(); }
+      const details = event.target.closest('[data-printer-details]');
+      if (details) return openPrinterDetails(details.dataset.printerDetails);
+      const requestAction = event.target.closest('[data-request-action]');
+      if (requestAction) return updateRequest(requestAction.dataset.requestId, requestAction.dataset.requestAction, requestAction);
+    }
+    function onFilterChange(event) {
+      const { id, value } = event.target;
+      if (id === 'overviewStatusFilter') state.pages.overview = 1;
+      if (id === 'printerStatusFilter') { state.printerStatus = value; state.pages.printers = 1; }
+      if (id === 'locationFilter') { state.location = value; state.pages.printers = 1; }
+      if (id === 'printerSort') { state.printerSort = value; state.pages.printers = 1; }
+      if (id === 'tonerStatusFilter') { state.tonerStatus = value; state.pages.toners = 1; }
+      if (id === 'tonerColorFilter') { state.tonerColor = value; state.pages.toners = 1; }
+      if (id === 'emailStatusFilter') { state.emailStatus = value; state.pages.emails = 1; }
+      if (id === 'requestStatusFilter') { state.requestStatus = value; state.pages.requests = 1; }
+      render();
+    }
+    document.addEventListener('click', handleClick);
+    document.addEventListener('change', onFilterChange);
+    byId('globalSearch').addEventListener('input', (event) => {
+      state.globalSearch = event.target.value;
+      Object.keys(state.pages).forEach((key) => { state.pages[key] = 1; });
+      render();
+    });
+    byId('refreshButton').addEventListener('click', () => loadData());
+    byId('notificationPermission').addEventListener('click', async () => {
+      if (!('Notification' in window)) return toast('Este navegador não oferece notificações do Windows.');
+      if (Notification.permission === 'denied') return toast('Permissão bloqueada nas configurações do navegador.');
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      updateNotificationPermissionButton();
+      toast(permission === 'granted' ? 'Notificações do Windows ativadas.' : 'Permissão para notificações não concedida.');
+    });
+    updateNotificationPermissionButton();
+    connectLiveAlerts();
+    byId('collapseSidebar').addEventListener('click', () => document.body.classList.toggle('sidebar-collapsed'));
+    byId('mobileMenu').addEventListener('click', () => document.body.classList.toggle('mobile-nav-open'));
+    byId('sidebarOverlay').addEventListener('click', () => document.body.classList.remove('mobile-nav-open'));
+    byId('closeDialog').addEventListener('click', () => byId('printerDialog').close());
+    byId('printerDialog').addEventListener('click', (event) => { if (event.target === byId('printerDialog')) byId('printerDialog').close(); });
+    setInterval(() => loadData({ quiet: true }), 30000);
+    loadData();
+  </script>
+</body>
+</html>

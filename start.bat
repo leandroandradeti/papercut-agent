@@ -1,0 +1,72 @@
+@echo off
+setlocal
+
+set "ROOT_DIR=%~dp0"
+set "BACKEND_DIR=%ROOT_DIR%backend"
+set "BACKEND_URL=http://localhost:3003"
+set "HEALTH_URL=%BACKEND_URL%/api/health"
+
+where node.exe >nul 2>nul
+if errorlevel 1 (
+  echo Node.js nao encontrado. Instale o Node.js LTS e tente novamente.
+  exit /b 1
+)
+
+where npm.cmd >nul 2>nul
+if errorlevel 1 (
+  echo npm nao encontrado. Reinstale o Node.js LTS incluindo npm.
+  exit /b 1
+)
+
+if not exist "%BACKEND_DIR%\node_modules" (
+  echo Instalando dependencias do backend...
+  pushd "%BACKEND_DIR%"
+  call npm install
+  if errorlevel 1 (
+    popd
+    echo Falha ao instalar as dependencias do backend.
+    exit /b 1
+  )
+  popd
+)
+
+call :check_backend
+if not errorlevel 1 goto backend_ready
+
+echo Compilando o backend...
+pushd "%BACKEND_DIR%"
+call npm run build
+if errorlevel 1 (
+  popd
+  echo Falha ao compilar o backend.
+  exit /b 1
+)
+popd
+
+echo Iniciando o servidor PaperCut em %BACKEND_URL%...
+start "PaperCut Backend" /D "%BACKEND_DIR%" cmd /k "set PORT=3003&& npm start"
+
+echo Aguardando a API ficar pronta...
+call :wait_for_backend
+if errorlevel 1 (
+  echo O backend nao respondeu em %HEALTH_URL%.
+  echo Verifique a janela PaperCut Backend para consultar o erro.
+  exit /b 1
+)
+
+:backend_ready
+echo Backend pronto.
+echo Servidor PaperCut iniciado. Execute start-overlay.bat no PC cliente para abrir o popup local.
+exit /b 0
+
+:check_backend
+curl.exe -fsS --max-time 2 "%HEALTH_URL%" >nul 2>nul
+exit /b %ERRORLEVEL%
+
+:wait_for_backend
+for /L %%N in (1,1,30) do (
+  call :check_backend
+  if not errorlevel 1 exit /b 0
+  timeout /t 1 /nobreak >nul
+)
+exit /b 1

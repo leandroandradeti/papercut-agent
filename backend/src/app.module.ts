@@ -7,6 +7,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { MailModule } from './mail/mail.module';
 import { PaperCutModule } from './papercut/papercut.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { MonitorController } from './monitor.controller';
 
 @Module({
   imports: [
@@ -20,7 +21,7 @@ import { NotificationsModule } from './notifications/notifications.module';
     DashboardModule,
     NotificationsModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, MonitorController],
   providers: [AppService],
 })
 export class AppModule {}

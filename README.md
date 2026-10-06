@@ -37,6 +37,17 @@ Isso permite testar casos reais do PaperCut em fixtures locais e evoluir para a 
 
 ## Execução
 
+### Sem Docker
+
+1. Ajuste as variáveis em `backend/.env`.
+2. Use SQLite local:
+   `DATABASE_URL="file:./dev.db"`
+   `PORT=3002`
+3. Rode o backend:
+   `cd backend && npm install && npx prisma generate --schema=./prisma/schema.prisma && npx prisma db push --schema=./prisma/schema.prisma && npm run start:dev`
+
+### Com Docker
+
 1. Ajuste as variáveis em `backend/.env`.
 2. Inicie o PostgreSQL:
    `docker compose up -d`
