@@ -3,8 +3,11 @@ setlocal
 
 set "ROOT_DIR=%~dp0"
 set "BACKEND_DIR=%ROOT_DIR%backend"
-set "BACKEND_URL=http://localhost:3003"
-set "HEALTH_URL=%BACKEND_URL%/api/health"
+set "BACKEND_IP=192.168.90.20"
+set "BACKEND_PORT=3003"
+set "BACKEND_BIND_HOST=0.0.0.0"
+set "BACKEND_URL=http://%BACKEND_IP%:%BACKEND_PORT%"
+set "HEALTH_URL=http://localhost:%BACKEND_PORT%/api/health"
 
 where node.exe >nul 2>nul
 if errorlevel 1 (
@@ -44,7 +47,7 @@ if errorlevel 1 (
 popd
 
 echo Iniciando o servidor PaperCut em %BACKEND_URL%...
-start "PaperCut Backend" /D "%BACKEND_DIR%" cmd /k "set PORT=3003&& set NODE_OPTIONS=--use-system-ca&& npm start"
+start "PaperCut Backend" /D "%BACKEND_DIR%" cmd /k "set PORT=%BACKEND_PORT%&& set PAPERCUT_HOST=%BACKEND_BIND_HOST%&& set NODE_OPTIONS=--use-system-ca&& npm start"
 
 echo Aguardando a API ficar pronta...
 call :wait_for_backend
@@ -56,6 +59,8 @@ if errorlevel 1 (
 
 :backend_ready
 echo Backend pronto.
+echo Acesso na rede: %BACKEND_URL%
+echo Confirme que o firewall permite conexoes TCP na porta %BACKEND_PORT%.
 echo Servidor PaperCut iniciado. Execute start-overlay.bat no PC cliente para abrir o popup local.
 exit /b 0
 
