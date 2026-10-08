@@ -8,33 +8,66 @@ set "BACKEND_PORT=3003"
 set "BACKEND_BIND_HOST=0.0.0.0"
 set "BACKEND_URL=http://%BACKEND_IP%:%BACKEND_PORT%"
 set "HEALTH_URL=http://localhost:%BACKEND_PORT%/api/health"
+set "NODE_OPTIONS=--use-system-ca %NODE_OPTIONS%"
 
 where node.exe >nul 2>nul
 if errorlevel 1 (
   echo Node.js nao encontrado. Instale o Node.js LTS e tente novamente.
+  pause
   exit /b 1
 )
 
 where npm.cmd >nul 2>nul
 if errorlevel 1 (
   echo npm nao encontrado. Reinstale o Node.js LTS incluindo npm.
+  pause
   exit /b 1
 )
 
-if not exist "%BACKEND_DIR%\node_modules\.bin\nest.cmd" (
-  echo Instalando dependencias do backend...
-  pushd "%BACKEND_DIR%"
-  call npm install
-  if errorlevel 1 (
-    popd
-    echo Falha ao instalar as dependencias do backend.
-    exit /b 1
-  )
-  popd
-)
+if not exist "%BACKEND_DIR%\node_modules\.bin\nest.cmd" goto install_dependencies
+if not exist "%BACKEND_DIR%\node_modules\.bin\prisma.cmd" goto install_dependencies
+goto dependencies_ready
 
+:install_dependencies
+echo Instalando dependencias do backend...
+pushd "%BACKEND_DIR%"
+call npm install
+if errorlevel 1 (
+  popd
+  echo Falha ao instalar as dependencias do backend.
+  echo Confira a conexao com o registro npm e tente novamente.
+  pause
+  exit /b 1
+)
+if not exist "node_modules\.bin\nest.cmd" (
+  popd
+  echo Falha: Nest CLI ausente apos instalar dependencias.
+  pause
+  exit /b 1
+)
+if not exist "node_modules\.bin\prisma.cmd" (
+  popd
+  echo Falha: Prisma CLI ausente apos instalar dependencias.
+  pause
+  exit /b 1
+)
+popd
+
+:dependencies_ready
 call :check_backend
 if not errorlevel 1 goto backend_ready
+
+echo Gerando Prisma Client...
+echo Se o download ficar em 0%%, verifique o acesso HTTPS a binaries.prisma.sh.
+pushd "%BACKEND_DIR%"
+call npm run prisma:generate
+if errorlevel 1 (
+  popd
+  echo Falha ao gerar o Prisma Client. Verifique o acesso HTTPS a binaries.prisma.sh.
+  pause
+  exit /b 1
+)
+popd
 
 echo Compilando o backend...
 pushd "%BACKEND_DIR%"
@@ -42,6 +75,7 @@ call npm run build
 if errorlevel 1 (
   popd
   echo Falha ao compilar o backend.
+  pause
   exit /b 1
 )
 popd
@@ -54,6 +88,7 @@ call :wait_for_backend
 if errorlevel 1 (
   echo O backend nao respondeu em %HEALTH_URL%.
   echo Verifique a janela PaperCut Backend para consultar o erro.
+  pause
   exit /b 1
 )
 
