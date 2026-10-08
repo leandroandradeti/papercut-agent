@@ -44,7 +44,7 @@ if errorlevel 1 (
 popd
 
 echo Iniciando o servidor PaperCut em %BACKEND_URL%...
-start "PaperCut Backend" /D "%BACKEND_DIR%" cmd /k "set PORT=3003&& npm start"
+start "PaperCut Backend" /D "%BACKEND_DIR%" cmd /k "set PORT=3003&& set NODE_OPTIONS=--use-system-ca&& npm start"
 
 echo Aguardando a API ficar pronta...
 call :wait_for_backend
