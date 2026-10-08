@@ -1,3 +1,0 @@
-npm error code EINVALIDTAGNAME
-npm error Invalid tag name ";" of package ";": Tags may not have any characters that encodeURIComponent encodes.
-npm error A complete log of this run can be found in: C:\Users\leandro-vieira\AppData\Local\npm-cache\_logs\2026-09-24T11_27_16_729Z-debug-0.log

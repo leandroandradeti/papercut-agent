@@ -21,7 +21,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist "%BACKEND_DIR%\node_modules" (
+if not exist "%BACKEND_DIR%\node_modules\.bin\nest.cmd" (
   echo Instalando dependencias do backend...
   pushd "%BACKEND_DIR%"
   call npm install
@@ -60,6 +60,7 @@ if errorlevel 1 (
 :backend_ready
 echo Backend pronto.
 echo Acesso na rede: %BACKEND_URL%
+echo Dashboard: %BACKEND_URL%/api/monitor
 echo Confirme que o firewall permite conexoes TCP na porta %BACKEND_PORT%.
 echo Servidor PaperCut iniciado. Execute start-overlay.bat no PC cliente para abrir o popup local.
 exit /b 0
