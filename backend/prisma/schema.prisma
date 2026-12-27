@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum SupplyStatus {
+  MONITORING
+  EMPTY
+  RESOLVED
+}
+
+enum RestockStatus {
+  PENDING
+  SENT
+  RESOLVED
+  CANCELLED
+}
+
+enum ProcessedNotificationStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model FieldAsset {
+  id        String          @id @default(cuid())
+  label     String          @unique
+  code      String?
+  site      String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  supplies  SupplyLevel[]
+  incidents AssetIncident[]
+}
+
+model SupplyLevel {
+  id                String        @id @default(cuid())
+  assetId           String
+  supplyType        String
+  currentPercentage Int
+  lastSeenAt       DateTime @default(now())
+  lastNotifiedAt   DateTime?
+  notificationStatus SupplyStatus @default(MONITORING)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  asset            FieldAsset    @relation(fields: [assetId], references: [id])
+  readings         SupplyReading[]
+  requests         RestockRequest[]
+
+  @@unique([assetId, supplyType])
+}
+
+model SupplyReading {
+  id               String   @id @default(cuid())
+  supplyLevelId    String
+  percentage       Int
+  sourceNotificationId String?
+  classification   String?
+  recordedAt       DateTime @default(now())
+  supplyLevel      SupplyLevel @relation(fields: [supplyLevelId], references: [id])
+}
+
+model AssetIncident {
+  id            String   @id @default(cuid())
+  assetId       String
+  incidentType  String
+  site          String?
+  openTasks     Int?
+  detectedAt    DateTime
+  sourceNotificationId String?
+  createdAt     DateTime @default(now())
+  asset         FieldAsset @relation(fields: [assetId], references: [id])
+}
+
+model Vendor {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  requests  RestockRequest[]
+}
+
+model RestockRequest {
+  id             String             @id @default(cuid())
+  supplyLevelId  String
+  status         RestockStatus      @default(PENDING)
+  requestedAt    DateTime           @default(now())
+  sentAt         DateTime?
+  vendorId       String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  supplyLevel    SupplyLevel        @relation(fields: [supplyLevelId], references: [id])
+  vendor         Vendor?            @relation(fields: [vendorId], references: [id])
+}
+
+model ProcessedNotification {
+  id           String                     @id @default(cuid())
+  externalId   String                     @unique
+  subject      String
+  receivedAt   DateTime
+  processedAt  DateTime?
+  status       ProcessedNotificationStatus @default(PENDING)
+  errorMessage String?
+  createdAt    DateTime                   @default(now())
+}
