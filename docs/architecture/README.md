@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-O DemoField Operations Monitor usa módulos NestJS e injeção de dependências. A aplicação separa fonte de mensagens, ingestão, persistência, consulta e publicação de eventos.
+O PaperCut Agent usa módulos NestJS e injeção de dependências. A aplicação separa fonte de mensagens, ingestão, persistência, consulta e publicação de eventos.
 
 ```text
 ConfigModule

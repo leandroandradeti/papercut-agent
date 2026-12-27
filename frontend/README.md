@@ -1,6 +1,6 @@
 # Frontend
 
-Este diretório contém a interface estática do DemoField Operations Monitor.
+Este diretório contém a interface estática do PaperCut Agent.
 
 ## Arquivo
 

@@ -1,19 +1,21 @@
-# DemoField Operations Monitor
+# PaperCut Agent Monitor
+
+![Preview do dashboard PaperCut Agent Monitor](docs/assets/preview.png)
 
 ## Cabeçalho
 
-- **Nome do projeto:** DemoField Operations Monitor
+- **Nome do projeto:** PaperCut Agent
 - **Descrição curta:** API de monitoramento operacional para ativos de campo, níveis de insumos, incidentes, notificações e pedidos de reposição.
 - **Tecnologias:** Node.js, TypeScript, NestJS, Prisma, SQLite, Jest, Socket.IO e C#/.NET Framework.
 - **Resumo documental:** documentação central do estado implementado, instalação, operação, arquitetura, APIs, dados, segurança, testes e limitações.
-- **Data da revisão:** 26/12/2026
+- **Data da revisão:** 27/12/2026
 - **Avisos:** cenário fictício; não há autenticação; o adaptador externo fica desabilitado por padrão; a versão atual é demonstrativa.
 
 ## Parte A — Apresentação do projeto
 
 ### A.1 Cabeçalho e tecnologias
 
-DemoField Operations Monitor é uma demonstração pública construída para mostrar uma arquitetura modular de ingestão, persistência, API REST, dashboard local e alertas em tempo real. O projeto não representa uma organização, operação ou cliente real.
+PaperCut Agent é uma demonstração pública construída para mostrar uma arquitetura modular de ingestão, persistência, API REST, dashboard local e alertas em tempo real. O projeto não representa uma organização, operação ou cliente real.
 
 Tecnologias efetivamente presentes:
 
@@ -72,7 +74,7 @@ Provedor local/demo
 
 | Campo | Informação |
 |---|---|
-| Projeto | DemoField Operations Monitor |
+| Projeto | PaperCut Agent |
 | Contexto | Demonstração pública de monitoramento operacional |
 | Domínio | Ativos de campo, insumos, incidentes e reposições |
 | Público | Avaliadores técnicos, desenvolvedores e usuários de demonstração |
@@ -299,6 +301,8 @@ docs/
   security/
   testing/
   operations/
+  development/
+  governance/
   inventory/
 .env.example
 README.md
@@ -653,7 +657,7 @@ Não identificado no repositório.
 
 ### 45. Contribuição
 
-Não há guia de contribuição. Para alterações futuras, mantenha:
+Não há guia de contribuição formal. Para alterações futuras, mantenha:
 
 - arquitetura modular;
 - dados sintéticos;
@@ -661,15 +665,13 @@ Não há guia de contribuição. Para alterações futuras, mantenha:
 - testes focados;
 - documentação alinhada ao código.
 
+Detalhes em [docs/development/README.md](docs/development/README.md).
+
 ### 46. Licença
 
 Não identificada no repositório. A ausência de licença deve ser tratada antes da publicação.
 
-### 47. Responsáveis e contatos
-
-Não documentado no repositório.
-
-### 48. Documentação complementar e referências
+### 47. Documentação complementar e referências
 
 - [Arquitetura](docs/architecture/README.md)
 - [API](docs/api/README.md)
@@ -677,9 +679,7 @@ Não documentado no repositório.
 - [Segurança](docs/security/README.md)
 - [Testes](docs/testing/README.md)
 - [Operação](docs/operations/README.md)
+- [Desenvolvimento](docs/development/README.md)
+- [Governança](docs/governance/README.md)
 - [Status documental](docs/inventory/STATUS-DOCUMENTACAO.md)
 - [Overlay Windows](backend/windows-overlay/README.md)
-
-## Aviso público
-
-Este repositório utiliza exclusivamente um cenário fictício para demonstração profissional. Antes de publicar uma versão derivada de projeto real, revise o histórico Git, revogue credenciais antigas e obtenha autorização explícita para divulgação.

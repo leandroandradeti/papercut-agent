@@ -3,6 +3,6 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class AppService {
   getHello(): string {
-    return 'DemoField Operations Monitor backend is running.';
+    return 'PaperCut Agent backend is running.';
   }
 }

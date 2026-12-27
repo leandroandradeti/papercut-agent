@@ -46,7 +46,7 @@ namespace DemoFieldOverlay
 
             trayIcon = new NotifyIcon();
             trayIcon.Icon = SystemIcons.Application;
-            trayIcon.Text = "DemoField Operations Monitor";
+            trayIcon.Text = "PaperCut Agent";
             trayIcon.ContextMenuStrip = menu;
             trayIcon.Visible = true;
 
@@ -73,7 +73,7 @@ namespace DemoFieldOverlay
                 try
                 {
                     monitorUrl = await ResolveMonitorUrl(token);
-                    ReportConnection("Conectando ao DemoField Operations Monitor...");
+                    ReportConnection("Conectando ao PaperCut Agent...");
 
                     using (ClientWebSocket socket = new ClientWebSocket())
                     {
@@ -172,7 +172,7 @@ namespace DemoFieldOverlay
                 }
             }
 
-            throw new InvalidOperationException("API do DemoField Operations Monitor n\u00E3o encontrada nas portas 3003, 3002 ou 3000.");
+            throw new InvalidOperationException("API do PaperCut Agent n\u00E3o encontrada nas portas 3003, 3002 ou 3000.");
         }
 
         private static async Task CheckHealth(string baseUrl, CancellationToken token)

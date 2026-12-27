@@ -13,6 +13,6 @@ export class AppController {
 
   @Get('health')
   getHealth(): { status: string; service: string } {
-    return { status: 'ok', service: 'DemoField Operations Monitor API' };
+    return { status: 'ok', service: 'PaperCut Agent API' };
   }
 }
