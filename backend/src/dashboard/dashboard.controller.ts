@@ -17,58 +17,67 @@ export class DashboardController {
     return this.dashboardService.getDashboardSummary();
   }
 
-  @Get('printers')
-  getPrinters(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getPrinters(Number(page), Number(limit));
+  @Get('assets')
+  getAssets(@Query('page') page = '1', @Query('limit') limit = '20') {
+    return this.dashboardService.getAssets(Number(page), Number(limit));
   }
 
-  @Get('printers/:id')
-  getPrinterById(@Param('id') id: string) {
-    return this.dashboardService.getPrinterById(id);
+  @Get('assets/:id')
+  getAssetById(@Param('id') id: string) {
+    return this.dashboardService.getAssetById(id);
   }
 
-  @Get('toners')
-  getToners(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getToners(Number(page), Number(limit));
+  @Get('supplies')
+  getSupplies(@Query('page') page = '1', @Query('limit') limit = '20') {
+    return this.dashboardService.getSupplies(Number(page), Number(limit));
   }
 
-  @Get('toners/low')
-  getLowToners(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getLowToners(Number(page), Number(limit));
+  @Get('supplies/low')
+  getLowSupplies(@Query('page') page = '1', @Query('limit') limit = '20') {
+    return this.dashboardService.getLowSupplies(Number(page), Number(limit));
   }
 
-  @Get('toners/empty')
-  getEmptyToners(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getEmptyToners(Number(page), Number(limit));
+  @Get('supplies/empty')
+  getEmptySupplies(@Query('page') page = '1', @Query('limit') limit = '20') {
+    return this.dashboardService.getEmptySupplies(Number(page), Number(limit));
   }
 
-  @Get('printer-errors')
-  getPrinterErrors(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getPrinterErrors(Number(page), Number(limit));
+  @Get('asset-incidents')
+  getAssetIncidents(
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+  ) {
+    return this.dashboardService.getAssetIncidents(Number(page), Number(limit));
   }
 
-  @Get('replenishment-requests')
-  getReplenishmentRequests(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getReplenishmentRequests(Number(page), Number(limit));
+  @Get('restock-requests')
+  getRestockRequests(
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+  ) {
+    return this.dashboardService.getRestockRequests(Number(page), Number(limit));
   }
 
-  @Get('replenishment-requests/pending')
-  getPendingReplenishmentRequests() {
-    return this.dashboardService.getPendingReplenishmentRequests();
+  @Get('restock-requests/pending')
+  getPendingRestockRequests() {
+    return this.dashboardService.getPendingRestockRequests();
   }
 
-  @Post('replenishment-requests/:id/send')
-  sendReplenishmentRequest(@Param('id') id: string) {
+  @Post('restock-requests/:id/send')
+  sendRestockRequest(@Param('id') id: string) {
     return this.dashboardService.sendRequest(id);
   }
 
-  @Patch('replenishment-requests/:id/resolve')
-  resolveReplenishmentRequest(@Param('id') id: string) {
+  @Patch('restock-requests/:id/resolve')
+  resolveRestockRequest(@Param('id') id: string) {
     return this.dashboardService.resolveRequest(id);
   }
 
-  @Get('emails')
-  getEmails(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getEmails(Number(page), Number(limit));
+  @Get('notifications')
+  getNotifications(
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+  ) {
+    return this.dashboardService.getNotifications(Number(page), Number(limit));
   }
 }

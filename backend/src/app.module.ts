@@ -4,22 +4,22 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './database/prisma.module';
 import { DashboardModule } from './dashboard/dashboard.module';
-import { MailModule } from './mail/mail.module';
-import { PaperCutModule } from './papercut/papercut.module';
-import { NotificationsModule } from './notifications/notifications.module';
+import { NotificationProviderModule } from './notification-provider/notification-provider.module';
+import { NotificationIngestionModule } from './notification-ingestion/notification-ingestion.module';
+import { MonitoringModule } from './monitoring/monitoring.module';
 import { MonitorController } from './monitor.controller';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env', '.env.example'],
+      envFilePath: ['.env', '../.env.example'],
     }),
     PrismaModule,
-    MailModule,
-    PaperCutModule,
+    NotificationProviderModule,
+    NotificationIngestionModule,
     DashboardModule,
-    NotificationsModule,
+    MonitoringModule,
   ],
   controllers: [AppController, MonitorController],
   providers: [AppService],

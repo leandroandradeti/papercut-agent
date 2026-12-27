@@ -1,126 +1,169 @@
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
-const demoEmailId = 'demo-monitor-2026-10-01';
+const demoNotificationId = 'demo-field-2026-01-01';
 
 async function seedDemoData() {
   const now = new Date();
-  const demoEmail = await prisma.processedEmail.upsert({
-    where: { externalId: demoEmailId },
-    update: {
-      status: 'PROCESSED',
-      processedAt: now,
-    },
+  const demoNotification = await prisma.processedNotification.upsert({
+    where: { externalId: demoNotificationId },
+    update: { status: 'PROCESSED', processedAt: now },
     create: {
-      externalId: demoEmailId,
-      subject: '[DEMO] Resumo de monitoramento PaperCut',
+      externalId: demoNotificationId,
+      subject: '[DEMO] Resumo de operações DemoField',
       receivedAt: now,
       processedAt: now,
       status: 'PROCESSED',
     },
   });
 
-  const demoPrinters = [
-    { name: 'DEMO - Financeiro', location: 'Escritório' },
-    { name: 'DEMO - Recepção', location: 'Entrada principal' },
-    { name: 'DEMO - Expedição', location: 'Centro de distribuição' },
+  const demoAssets = [
+    { label: 'DEMO - Gerador Alfa', site: 'Unidade Norte' },
+    { label: 'DEMO - Bomba Beta', site: 'Estação Central' },
+    { label: 'DEMO - Sensor Gama', site: 'Base Sul' },
   ];
-  const printers = new Map<string, string>();
+  const assets = new Map<string, string>();
 
-  for (const printerData of demoPrinters) {
-    const printer = await prisma.printer.upsert({
-      where: { name: printerData.name },
-      update: { location: printerData.location },
-      create: printerData,
+  for (const assetData of demoAssets) {
+    const asset = await prisma.fieldAsset.upsert({
+      where: { label: assetData.label },
+      update: { site: assetData.site },
+      create: assetData,
     });
-    printers.set(printer.name, printer.id);
+    assets.set(asset.label, asset.id);
   }
 
-  const demoToners = [
-    { printer: 'DEMO - Financeiro', color: 'Preto', percentage: 0 },
-    { printer: 'DEMO - Financeiro', color: 'Ciano', percentage: 12 },
-    { printer: 'DEMO - Recepção', color: 'Magenta', percentage: 68 },
-    { printer: 'DEMO - Expedição', color: 'Amarelo', percentage: 42 },
+  const demoSupplies = [
+    { asset: 'DEMO - Gerador Alfa', supplyType: 'Diesel', percentage: 0 },
+    { asset: 'DEMO - Gerador Alfa', supplyType: 'Óleo', percentage: 12 },
+    { asset: 'DEMO - Bomba Beta', supplyType: 'Filtro', percentage: 68 },
+    { asset: 'DEMO - Sensor Gama', supplyType: 'Bateria', percentage: 42 },
   ];
-  const tonerIds = new Map<string, string>();
+  const supplyIds = new Map<string, string>();
 
-  for (const tonerData of demoToners) {
-    const printerId = printers.get(tonerData.printer);
-    if (!printerId) throw new Error(`Impressora demo não encontrada: ${tonerData.printer}`);
+  for (const supplyData of demoSupplies) {
+    const assetId = assets.get(supplyData.asset);
+    if (!assetId) {
+      throw new Error(`Ativo demo não encontrado: ${supplyData.asset}`);
+    }
 
-    const toner = await prisma.toner.upsert({
-      where: { printerId_color: { printerId, color: tonerData.color } },
+    const supplyLevel = await prisma.supplyLevel.upsert({
+      where: {
+        assetId_supplyType: {
+          assetId,
+          supplyType: supplyData.supplyType,
+        },
+      },
       update: {
-        currentPercentage: tonerData.percentage,
+        currentPercentage: supplyData.percentage,
         lastSeenAt: now,
-        notificationStatus: tonerData.percentage === 0 ? 'EMPTY' : 'MONITORING',
+        notificationStatus:
+          supplyData.percentage === 0 ? 'EMPTY' : 'MONITORING',
       },
       create: {
-        printerId,
-        color: tonerData.color,
-        currentPercentage: tonerData.percentage,
+        assetId,
+        supplyType: supplyData.supplyType,
+        currentPercentage: supplyData.percentage,
         lastSeenAt: now,
-        notificationStatus: tonerData.percentage === 0 ? 'EMPTY' : 'MONITORING',
+        notificationStatus:
+          supplyData.percentage === 0 ? 'EMPTY' : 'MONITORING',
       },
     });
-    tonerIds.set(`${tonerData.printer}:${tonerData.color}`, toner.id);
+    supplyIds.set(`${supplyData.asset}:${supplyData.supplyType}`, supplyLevel.id);
 
-    const existingReading = await prisma.tonerReading.findFirst({
-      where: { tonerId: toner.id, sourceEmailId: demoEmail.externalId },
+    const existingReading = await prisma.supplyReading.findFirst({
+      where: {
+        supplyLevelId: supplyLevel.id,
+        sourceNotificationId: demoNotification.externalId,
+      },
     });
+
     if (!existingReading) {
-      await prisma.tonerReading.create({
+      await prisma.supplyReading.create({
         data: {
-          tonerId: toner.id,
-          percentage: tonerData.percentage,
-          sourceEmailId: demoEmail.externalId,
-          notificationType: tonerData.percentage === 0 ? 'EMPTY' : 'LOW',
+          supplyLevelId: supplyLevel.id,
+          percentage: supplyData.percentage,
+          sourceNotificationId: demoNotification.externalId,
+          classification:
+            supplyData.percentage === 0 ? 'EMPTY' : 'LOW',
           recordedAt: now,
         },
       });
     }
   }
 
-  const financePrinterId = printers.get('DEMO - Financeiro');
-  if (!financePrinterId) throw new Error('Impressora demo não encontrada: Financeiro');
+  const generatorId = assets.get('DEMO - Gerador Alfa');
+  if (!generatorId) {
+    throw new Error('Ativo demo não encontrado: Gerador Alfa');
+  }
 
-  const existingError = await prisma.printerError.findFirst({
-    where: { printerId: financePrinterId, sourceEmailId: demoEmail.externalId },
+  const existingIncident = await prisma.assetIncident.findFirst({
+    where: {
+      assetId: generatorId,
+      sourceNotificationId: demoNotification.externalId,
+    },
   });
-  if (!existingError) {
-    await prisma.printerError.create({
+
+  if (!existingIncident) {
+    await prisma.assetIncident.create({
       data: {
-        printerId: financePrinterId,
-        errorType: 'Dispositivo está fora do ar',
-        location: 'Escritório',
-        queuedJobs: 7,
+        assetId: generatorId,
+        incidentType: 'Equipamento fora do ar',
+        site: 'Unidade Norte',
+        openTasks: 7,
         detectedAt: now,
-        sourceEmailId: demoEmail.externalId,
+        sourceNotificationId: demoNotification.externalId,
       },
     });
   }
 
-  const emptyTonerId = tonerIds.get('DEMO - Financeiro:Preto');
-  if (!emptyTonerId) throw new Error('Toner demo vazio não encontrado');
-
-  const existingRequest = await prisma.replenishmentRequest.findFirst({
-    where: { tonerId: emptyTonerId, status: 'PENDING' },
+  const vendor = await prisma.vendor.findFirst({
+    where: { name: 'Fornecedor Demonstrativo' },
   });
+  const demoVendor =
+    vendor ??
+    (await prisma.vendor.create({
+      data: {
+        name: 'Fornecedor Demonstrativo',
+        email: 'vendor@example.com',
+      },
+    }));
+
+  const emptySupplyId = supplyIds.get('DEMO - Gerador Alfa:Diesel');
+  if (!emptySupplyId) {
+    throw new Error('Insumo demo vazio não encontrado');
+  }
+
+  const existingRequest = await prisma.restockRequest.findFirst({
+    where: { supplyLevelId: emptySupplyId, status: 'PENDING' },
+  });
+
   if (!existingRequest) {
-    await prisma.replenishmentRequest.create({
-      data: { tonerId: emptyTonerId, status: 'PENDING', requestedAt: now },
+    await prisma.restockRequest.create({
+      data: {
+        supplyLevelId: emptySupplyId,
+        vendorId: demoVendor.id,
+        status: 'PENDING',
+        requestedAt: now,
+      },
     });
   }
 
-  return { printers: demoPrinters.length, toners: demoToners.length, emails: 1 };
+  return {
+    assets: demoAssets.length,
+    supplies: demoSupplies.length,
+    notifications: 1,
+  };
 }
 
 seedDemoData()
   .then((result) => {
-    console.log(`Dados de demonstração carregados: ${result.printers} impressoras, ${result.toners} toners, ${result.emails} email.`);
+    console.log(
+      `Dados demonstrativos carregados: ${result.assets} ativos, ${result.supplies} insumos, ${result.notifications} notificação.`,
+    );
   })
   .catch((error: unknown) => {
-    console.error('Falha ao carregar dados de demonstração:', error);
+    console.error('Falha ao carregar dados demonstrativos:', error);
     process.exitCode = 1;
   })
   .finally(async () => {

@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using System.Diagnostics;
 
-namespace PaperCutOverlay
+namespace DemoFieldOverlay
 {
     internal static class Program
     {
@@ -46,7 +46,7 @@ namespace PaperCutOverlay
 
             trayIcon = new NotifyIcon();
             trayIcon.Icon = SystemIcons.Application;
-            trayIcon.Text = "PaperCut Monitor";
+            trayIcon.Text = "DemoField Operations Monitor";
             trayIcon.ContextMenuStrip = menu;
             trayIcon.Visible = true;
 
@@ -73,7 +73,7 @@ namespace PaperCutOverlay
                 try
                 {
                     monitorUrl = await ResolveMonitorUrl(token);
-                    ReportConnection("Conectando ao PaperCut Monitor...");
+                    ReportConnection("Conectando ao DemoField Operations Monitor...");
 
                     using (ClientWebSocket socket = new ClientWebSocket())
                     {
@@ -124,10 +124,10 @@ namespace PaperCutOverlay
                 {
                     break;
                 }
-                catch (Exception error)
+                catch (Exception incident)
                 {
                     ReportConnection("Sem conex\u00E3o com o monitor; tentando novamente...");
-                    Debug.WriteLine(error.ToString());
+                    Debug.WriteLine(incident.ToString());
                 }
 
                 try
@@ -172,7 +172,7 @@ namespace PaperCutOverlay
                 }
             }
 
-            throw new InvalidOperationException("API do PaperCut Monitor n\u00E3o encontrada nas portas 3003, 3002 ou 3000.");
+            throw new InvalidOperationException("API do DemoField Operations Monitor n\u00E3o encontrada nas portas 3003, 3002 ou 3000.");
         }
 
         private static async Task CheckHealth(string baseUrl, CancellationToken token)
@@ -225,7 +225,7 @@ namespace PaperCutOverlay
             {
                 JavaScriptSerializer serializer = new JavaScriptSerializer();
                 object[] eventPacket = serializer.DeserializeObject(json) as object[];
-                if (eventPacket == null || eventPacket.Length < 2 || !String.Equals(Convert.ToString(eventPacket[0]), "PAPERCUT_NOTIFICATION", StringComparison.Ordinal)) return;
+                if (eventPacket == null || eventPacket.Length < 2 || !String.Equals(Convert.ToString(eventPacket[0]), "DEMOFIELD_NOTIFICATION", StringComparison.Ordinal)) return;
 
                 Dictionary<string, object> payload = eventPacket[1] as Dictionary<string, object>;
                 if (payload == null) return;
@@ -233,25 +233,25 @@ namespace PaperCutOverlay
                 string externalId = GetString(payload, "externalId");
                 if (!String.IsNullOrEmpty(externalId) && !RememberEvent(externalId)) return;
 
-                Dictionary<string, object> toner = GetObject(payload, "lowestToner");
-                Dictionary<string, object> printerError = FirstObject(payload, "printerErrors");
-                if (toner == null && printerError == null) return;
+                Dictionary<string, object> supply = GetObject(payload, "lowestSupply");
+                Dictionary<string, object> assetIncident = FirstObject(payload, "assetIncidents");
+                if (supply == null && assetIncident == null) return;
 
                 AlertData alert = new AlertData();
-                alert.PrinterName = toner != null ? GetString(toner, "printerName") : GetString(printerError, "printerName");
-                alert.Color = toner != null ? GetString(toner, "tonerColor") : "";
-                alert.Percentage = toner != null ? GetNumber(toner, "percentage") : -1;
-                alert.Status = toner != null ? GetString(toner, "status") : "ERROR";
-                alert.LastReadAt = toner != null ? GetString(toner, "lastReadAt") : GetString(printerError, "detectedAt");
-                alert.Error = toner == null ? GetString(printerError, "errorType") : "";
+                alert.AssetName = supply != null ? GetString(supply, "assetName") : GetString(assetIncident, "assetName");
+                alert.SupplyType = supply != null ? GetString(supply, "supplyType") : "";
+                alert.Percentage = supply != null ? GetNumber(supply, "percentage") : -1;
+                alert.Status = supply != null ? GetString(supply, "status") : "INCIDENT";
+                alert.LastReadAt = supply != null ? GetString(supply, "lastReadAt") : GetString(assetIncident, "detectedAt");
+                alert.IncidentType = supply == null ? GetString(assetIncident, "incidentType") : "";
                 alert.ExtraCount = Math.Max(0, GetArrayLength(payload, "alertReadings") - 1);
                 alert.Subject = GetString(payload, "subject");
 
                 overlay.BeginInvoke(new Action(delegate { overlay.ShowAlert(alert); }));
             }
-            catch (Exception error)
+            catch (Exception incident)
             {
-                Debug.WriteLine("Falha ao interpretar alerta PaperCut: " + error.Message);
+                Debug.WriteLine("Falha ao interpretar alerta DemoField: " + incident.Message);
             }
         }
 
@@ -311,12 +311,12 @@ namespace PaperCutOverlay
 
     internal sealed class AlertData
     {
-        public string PrinterName;
-        public string Color;
+        public string AssetName;
+        public string SupplyType;
         public int Percentage;
         public string Status;
         public string LastReadAt;
-        public string Error;
+        public string IncidentType;
         public int ExtraCount;
         public string Subject;
     }
@@ -368,7 +368,7 @@ namespace PaperCutOverlay
             surface.Controls.Add(closeButton);
 
             brandLabel = new Label();
-            brandLabel.Text = "PAPERCUT MONITOR  -  AGORA";
+            brandLabel.Text = "DEMOFIELD MONITOR  -  AGORA";
             brandLabel.ForeColor = Color.FromArgb(100, 116, 139);
             brandLabel.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             brandLabel.AutoSize = true;
@@ -376,7 +376,7 @@ namespace PaperCutOverlay
             surface.Controls.Add(brandLabel);
 
             titleLabel = new Label();
-            titleLabel.Text = "Toner em aten\u00E7\u00E3o";
+            titleLabel.Text = "Insumo em aten\u00E7\u00E3o";
             titleLabel.ForeColor = Color.FromArgb(23, 43, 77);
             titleLabel.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             titleLabel.AutoSize = true;
@@ -384,7 +384,7 @@ namespace PaperCutOverlay
             surface.Controls.Add(titleLabel);
 
             messageLabel = new Label();
-            messageLabel.Text = "Aguardando alertas do PaperCut...";
+            messageLabel.Text = "Aguardando alertas do DemoField...";
             messageLabel.ForeColor = Color.FromArgb(51, 65, 85);
             messageLabel.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
             messageLabel.AutoSize = false;
@@ -463,15 +463,15 @@ namespace PaperCutOverlay
             }
 
             bool isEmpty = String.Equals(alert.Status, "EMPTY", StringComparison.OrdinalIgnoreCase) || alert.Percentage <= 0;
-            bool isError = alert.Percentage < 0;
-            accent.BackColor = isError ? Color.FromArgb(22, 119, 249) : isEmpty ? red : amber;
-            titleLabel.Text = isError ? "Alerta da impressora" : isEmpty ? "Toner vazio" : "Toner em aten\u00E7\u00E3o";
-            titleLabel.ForeColor = isError ? Color.FromArgb(22, 119, 249) : isEmpty ? red : amber;
-            messageLabel.Text = isError
-                ? alert.PrinterName + "  -  " + alert.Error
-                : alert.PrinterName + "  -  " + alert.Color + "  -  " + alert.Percentage.ToString(CultureInfo.InvariantCulture) + "%";
+            bool isIncident = alert.Percentage < 0;
+            accent.BackColor = isIncident ? Color.FromArgb(22, 119, 249) : isEmpty ? red : amber;
+            titleLabel.Text = isIncident ? "Alerta do ativo" : isEmpty ? "Insumo vazio" : "Insumo em aten\u00E7\u00E3o";
+            titleLabel.ForeColor = isIncident ? Color.FromArgb(22, 119, 249) : isEmpty ? red : amber;
+            messageLabel.Text = isIncident
+                ? alert.AssetName + "  -  " + alert.IncidentType
+                : alert.AssetName + "  -  " + alert.SupplyType + "  -  " + alert.Percentage.ToString(CultureInfo.InvariantCulture) + "%";
             timeLabel.Text = "\u00DAltima leitura: " + FormatReadingTime(alert.LastReadAt)
-                + (alert.ExtraCount > 0 ? "  -  +" + alert.ExtraCount.ToString(CultureInfo.InvariantCulture) + " toner(es) em alerta" : "");
+                + (alert.ExtraCount > 0 ? "  -  +" + alert.ExtraCount.ToString(CultureInfo.InvariantCulture) + " insumo(es) em alerta" : "");
 
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(area.Right - Width - 16, area.Bottom - Height - 16);

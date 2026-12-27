@@ -1,7 +1,7 @@
 {
-  "name": "papercut-monitor-backend",
+  "name": "demofield-operations-monitor",
   "version": "1.0.0",
-  "description": "PaperCut Monitor backend API",
+  "description": "DemoField Operations Monitor backend API",
   "private": true,
   "scripts": {
     "build": "nest build",

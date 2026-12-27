@@ -8,6 +8,11 @@ export class MonitorController {
   @Get('monitor')
   getMonitorPage(@Res() response: Response) {
     response.type('html');
-    response.send(readFileSync(join(__dirname, 'monitor.html'), 'utf8'));
+    response.send(
+      readFileSync(
+        join(__dirname, '..', '..', 'frontend', 'index.html'),
+        'utf8',
+      ),
+    );
   }
 }

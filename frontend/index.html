@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DemoField Operations Monitor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f8fafc;
+      --surface: #fff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #172b4d;
+      --muted: #64748b;
+      --subtle: #94a3b8;
+      --blue: #1677f9;
+      --blue-soft: #eaf3ff;
+      --cyan: #06b6d4;
+      --green: #16a34a;
+      --green-soft: #eaf8ef;
+      --amber: #d97706;
+      --amber-soft: #fff6e5;
+      --red: #dc2626;
+      --red-soft: #fff0f0;
+      --purple: #7c3aed;
+      --purple-soft: #f2edff;
+      --shadow: 0 2px 8px rgba(23, 43, 77, .045);
+      --radius: 12px;
+      --sidebar-width: 240px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--page); color: var(--ink); font: 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif; }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid rgba(22, 119, 249, .35); outline-offset: 2px; }
+    .app-shell { min-height: 100vh; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; width: var(--sidebar-width); flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); transition: width .18s ease, transform .18s ease; }
+    .brand { display: flex; align-items: center; gap: 11px; min-height: 68px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+    .brand-mark { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 9px; background: var(--blue); color: #fff; font-size: 18px; font-weight: 800; }
+    .brand-name { overflow: hidden; font-size: 16px; font-weight: 750; white-space: nowrap; }
+    .brand-caption { overflow: hidden; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .nav { display: grid; gap: 4px; padding: 12px 10px; }
+    .nav-button { display: flex; min-height: 40px; align-items: center; gap: 12px; width: 100%; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: #435674; cursor: pointer; text-align: left; }
+    .nav-button:hover { background: #f4f7fb; }
+    .nav-button[aria-current="page"] { background: var(--blue-soft); color: var(--blue); font-weight: 650; }
+    .nav-icon { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; }
+    .nav-icon svg, .icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .nav-label { overflow: hidden; flex: 1; white-space: nowrap; }
+    .nav-count { min-width: 19px; padding: 1px 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; text-align: center; }
+    .sidebar-bottom { margin-top: auto; padding: 12px; }
+    .connection { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: 12px; }
+    .connection-copy { min-width: 0; }
+    .connection-title { color: var(--ink); font-weight: 650; }
+    .connection-detail { margin-top: 2px; overflow-wrap: anywhere; font-size: 11px; }
+    .connection-dot { width: 8px; height: 8px; flex: 0 0 8px; margin-top: 5px; border-radius: 50%; background: var(--subtle); }
+    .connection.is-online .connection-dot { background: var(--green); }
+    .connection.is-offline .connection-dot { background: var(--red); }
+    .powered { padding: 15px 10px 4px; color: #405776; font-size: 12px; font-weight: 650; }
+    .main { min-width: 0; min-height: 100vh; margin-left: var(--sidebar-width); transition: margin-left .18s ease; }
+    .topbar { position: sticky; top: 0; z-index: 10; display: flex; min-height: 68px; align-items: center; gap: 18px; padding: 10px 24px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.96); }
+    .mobile-menu, .collapse-button { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }
+    .mobile-menu { display: none; }
+    .collapse-button { position: absolute; top: 16px; right: -17px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); }
+    .global-search { position: relative; width: min(520px, 48vw); }
+    .global-search svg { position: absolute; top: 11px; left: 12px; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; }
+    .global-search input { width: 100%; height: 40px; padding: 0 13px 0 39px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); }
+    .global-search input::placeholder { color: var(--muted); }
+    .topbar-spacer { flex: 1; }
+    .sync-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: #314766; cursor: pointer; white-space: nowrap; }
+    .button:hover { border-color: #b8c8dc; background: #f8fbff; }
+    .button:disabled { cursor: wait; opacity: .65; }
+    .button-primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .button-primary:hover { border-color: #0e64d5; background: #0e64d5; }
+    .button-quiet { min-height: 34px; padding: 0 10px; font-size: 12px; }
+    .icon-button { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #4b607e; cursor: pointer; }
+    .icon-button:hover { background: var(--surface-soft); }
+    .content { width: min(1680px, 100%); margin: 0 auto; padding: 24px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .page-heading h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: 0; }
+    .page-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .page-kicker { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .metric { position: relative; display: flex; min-height: 102px; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); cursor: pointer; text-align: left; }
+    .metric:hover { border-color: #b8cbe4; box-shadow: 0 3px 12px rgba(23,43,77,.07); }
+    .metric-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 50%; background: var(--blue-soft); color: var(--blue); }
+    .metric-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .metric-critical .metric-icon { background: var(--red-soft); color: var(--red); }
+    .metric-low .metric-icon { background: var(--amber-soft); color: var(--amber); }
+    .metric-empty .metric-icon { background: var(--surface-soft); color: #52657f; }
+    .metric-pending .metric-icon { background: var(--purple-soft); color: var(--purple); }
+    .metric-copy { min-width: 0; }
+    .metric-label { color: var(--muted); font-size: 12px; line-height: 1.35; }
+    .metric-value { margin-top: 5px; font-size: 26px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .metric-hint { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 338px; align-items: start; gap: 16px; }
+    .panel { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+    .panel-heading { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    .panel-heading h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    .panel-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .panel-content { padding: 14px 16px; }
+    .section-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .section-toolbar .toolbar-spacer { flex: 1; }
+    .field, .select { min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--ink); }
+    .field { min-width: 180px; }
+    .select { min-width: 135px; }
+    .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
+    .segmented button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .segmented button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+    .results-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { height: 38px; padding: 0 11px; border-bottom: 1px solid var(--border); background: #fbfcfe; color: #52657f; font-size: 11px; font-weight: 650; white-space: nowrap; }
+    td { padding: 9px 11px; border-bottom: 1px solid #edf1f6; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fafcff; }
+    .sort-button { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font-weight: inherit; }
+    .sort-indicator { color: #94a3b8; }
+    .asset-cell { display: flex; min-width: 170px; align-items: center; gap: 10px; }
+    .asset-glyph { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; color: #405a7b; }
+    .asset-glyph svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .asset-title { color: var(--ink); font-size: 12px; font-weight: 680; }
+    .asset-meta { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .supply-stack { display: grid; min-width: 175px; gap: 5px; }
+    .supply-line { display: grid; grid-template-columns: 9px 42px minmax(45px, 1fr) 28px; align-items: center; gap: 6px; font-size: 10px; }
+    .supply-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--supply-color); }
+    .supply-name { color: #52657f; }
+    .supply-track { height: 5px; overflow: hidden; border-radius: 999px; background: #e8edf3; }
+    .supply-fill { display: block; min-width: 2px; height: 100%; border-radius: inherit; background: var(--supply-color); }
+    .supply-percent { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+    .status-badge { display: inline-flex; min-height: 23px; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+    .status-badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .status-normal, .status-processed, .status-resolved, .status-sent { background: var(--green-soft); color: #15803d; }
+    .status-attention, .status-pending { background: var(--amber-soft); color: #a65300; }
+    .status-critical, .status-failed { background: var(--red-soft); color: #c22121; }
+    .status-unknown, .status-processing, .status-cancelled { background: var(--surface-soft); color: #52657f; }
+    .text-muted { color: var(--muted); font-size: 11px; }
+    .last-seen { min-width: 116px; color: #52657f; font-size: 11px; white-space: nowrap; }
+    .row-action { min-width: 33px; min-height: 33px; padding: 0 7px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--blue); cursor: pointer; font-size: 12px; }
+    .row-action:hover { border-color: var(--border); background: #f8fafc; }
+    .pagination { display: flex; min-height: 50px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border); }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; }
+    .page-button { display: grid; min-width: 32px; height: 32px; place-items: center; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); cursor: pointer; }
+    .page-button:disabled { color: var(--subtle); cursor: default; }
+    .page-current { padding: 0 7px; color: var(--muted); font-size: 12px; }
+    .notification-list { display: grid; }
+    .notification-item { position: relative; padding: 12px 0; border-bottom: 1px solid #edf1f6; }
+    .notification-item:first-child { padding-top: 1px; }
+    .notification-item:last-child { border-bottom: 0; }
+    .notification-title { color: var(--ink); font-size: 12px; font-weight: 680; line-height: 1.4; }
+    .notification-subtitle { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
+    .notification-time { margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .notification-icon { display: grid; width: 28px; height: 28px; float: left; place-items: center; margin: 1px 9px 4px 0; border-radius: 50%; background: var(--blue-soft); color: var(--blue); }
+    .notification-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .notice-info { margin: 4px 14px 14px; padding: 10px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; color: #315b8f; font-size: 11px; }
+    .notice-info[hidden] { display: none; }
+    .notice-error { border-color: #fecaca; background: #fff7f7; color: #991b1b; }
+    .view { display: none; }
+    .view.is-active { display: block; }
+    .view-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .view-toolbar .toolbar-spacer { flex: 1; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .asset-card { padding: 15px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+    .asset-card .supply-stack { margin: 13px 0; }
+    .asset-card .supply-line { grid-template-columns: 10px 62px minmax(60px, 1fr) 36px; gap: 8px; font-size: 12px; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .supply-table .supply-line { min-width: 150px; }
+    .notification-tabs { display: flex; gap: 4px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .notification-tabs button { min-height: 34px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .notification-tabs button[aria-pressed="true"] { border-color: #bfdbfe; background: var(--blue-soft); color: var(--blue); font-weight: 650; }
+    .event-list { padding: 0 16px; }
+    .event-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #edf1f6; }
+    .event-card:last-child { border-bottom: 0; }
+    .event-main { min-width: 0; }
+    .event-main .notification-title { font-size: 13px; }
+    .event-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+    .report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .report-row { display: grid; grid-template-columns: 108px minmax(80px, 1fr) 32px; align-items: center; gap: 10px; margin: 12px 0; color: #52657f; font-size: 12px; }
+    .report-track { height: 8px; overflow: hidden; border-radius: 99px; background: #edf1f6; }
+    .report-fill { height: 100%; min-width: 2px; border-radius: inherit; background: var(--blue); }
+    .empty-state { padding: 34px 16px; color: var(--muted); text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 14px; }
+    .error-box { padding: 14px; border: 1px solid #fecaca; border-radius: 9px; background: #fff7f7; color: #991b1b; }
+    dialog { width: min(560px, calc(100vw - 32px)); max-height: min(85vh, 760px); padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px rgba(23,43,77,.2); }
+    dialog::backdrop { background: rgba(23,43,77,.32); }
+    .dialog-head { position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--border); background: #fff; }
+    .dialog-head h2 { margin: 0; font-size: 18px; }
+    .dialog-body { display: grid; gap: 16px; padding: 18px 20px 22px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .detail-field { padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+    .detail-label { color: var(--muted); font-size: 11px; }
+    .detail-value { margin-top: 3px; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 60; max-width: min(420px, calc(100vw - 40px)); padding: 12px 16px; border: 1px solid var(--border); border-radius: 9px; background: #fff; box-shadow: 0 8px 28px rgba(23,43,77,.15); color: var(--ink); }
+    .toast[hidden] { display: none; }
+    .live-alert-region { position: fixed; right: 20px; bottom: 20px; z-index: 55; display: grid; width: min(390px, calc(100vw - 32px)); gap: 10px; pointer-events: none; }
+    .live-alert { display: grid; grid-template-columns: 38px minmax(0, 1fr) 28px; gap: 11px; padding: 13px; border: 1px solid var(--border); border-left: 4px solid var(--amber); border-radius: 11px; background: #fff; box-shadow: 0 12px 36px rgba(23,43,77,.2); animation: alert-enter .22s ease-out; pointer-events: auto; }
+    .live-alert.is-empty { border-left-color: var(--red); }
+    .live-alert.is-error { border-left-color: var(--blue); }
+    .live-alert-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 9px; background: var(--amber-soft); color: var(--amber); font-weight: 750; }
+    .is-empty .live-alert-icon { background: var(--red-soft); color: var(--red); }
+    .is-error .live-alert-icon { background: var(--blue-soft); color: var(--blue); }
+    .live-alert-brand { color: var(--muted); font-size: 10px; font-weight: 650; }
+    .live-alert-title { margin-top: 2px; color: var(--ink); font-size: 13px; font-weight: 750; }
+    .live-alert-message { margin-top: 3px; color: #435674; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .live-alert-time { margin-top: 6px; color: var(--muted); font-size: 10px; }
+    .live-alert-action { margin-top: 8px; padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; font-size: 11px; font-weight: 650; }
+    .live-alert-close { align-self: start; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+    .live-alert-close:hover { background: var(--surface-soft); color: var(--ink); }
+    @keyframes alert-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .live-alert { animation: none; } }
+    @media (max-width: 600px) { .live-alert-region { right: 12px; bottom: 12px; } }
+    .sidebar-overlay { display: none; }
+    .sidebar-collapsed { --sidebar-width: 72px; }
+    .sidebar-collapsed .brand { justify-content: center; padding-inline: 10px; }
+    .sidebar-collapsed .brand-copy, .sidebar-collapsed .nav-label, .sidebar-collapsed .nav-count, .sidebar-collapsed .connection-copy, .sidebar-collapsed .powered { display: none; }
+    .sidebar-collapsed .nav { padding-inline: 10px; }
+    .sidebar-collapsed .nav-button { justify-content: center; padding-inline: 0; }
+    .sidebar-collapsed .connection { justify-content: center; padding: 12px 0; }
+    .sidebar-collapsed .collapse-button { transform: rotate(180deg); }
+    @media (max-width: 1200px) {
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .overview-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+      .content { padding: 20px; }
+    }
+    @media (max-width: 980px) {
+      .overview-grid { grid-template-columns: 1fr; }
+      .notification-panel { display: none; }
+      .view-notifications .notification-panel { display: block; }
+      .sync-time { display: none; }
+      .global-search { width: min(480px, 48vw); }
+    }
+    @media (max-width: 700px) {
+      .sidebar { width: min(280px, 84vw); transform: translateX(-101%); box-shadow: none; }
+      .mobile-nav-open .sidebar { transform: translateX(0); box-shadow: 8px 0 32px rgba(23,43,77,.14); }
+      .sidebar-overlay { position: fixed; inset: 0; z-index: 19; background: rgba(23,43,77,.28); }
+      .mobile-nav-open .sidebar-overlay { display: block; }
+      .main, .sidebar-collapsed .main { margin-left: 0; }
+      .collapse-button { display: none; }
+      .mobile-menu { display: grid; }
+      .sidebar-collapsed .brand-copy, .sidebar-collapsed .nav-label, .sidebar-collapsed .nav-count, .sidebar-collapsed .connection-copy, .sidebar-collapsed .powered { display: initial; }
+      .sidebar-collapsed .brand { justify-content: flex-start; padding-inline: 18px; }
+      .sidebar-collapsed .nav-button { justify-content: flex-start; padding-inline: 11px; }
+      .sidebar-collapsed .connection { justify-content: flex-start; padding: 11px; }
+      .topbar { min-height: 60px; gap: 9px; padding: 9px 12px; }
+      .global-search { width: auto; flex: 1; }
+      .global-search input { height: 38px; font-size: 12px; }
+      .refresh-label { display: none; }
+      .topbar .button { min-height: 38px; padding-inline: 9px; }
+      .content { padding: 18px 12px 28px; }
+      .page-heading { align-items: flex-start; margin-bottom: 15px; }
+      .page-heading h1 { font-size: 22px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .metric { min-height: 94px; gap: 9px; padding: 11px; }
+      .metric-icon { width: 31px; height: 31px; flex-basis: 31px; }
+      .metric-icon svg { width: 17px; height: 17px; }
+      .metric-value { font-size: 23px; }
+      .metric-label { font-size: 11px; }
+      .metric-hint { font-size: 10px; }
+      .panel-heading { padding: 12px; }
+      .section-toolbar { padding: 10px 12px; }
+      .field { min-width: min(100%, 170px); flex: 1; }
+      .select { min-width: 130px; flex: 1; }
+      .toolbar-spacer { display: none; }
+      .report-grid { grid-template-columns: 1fr; }
+      .notification-tabs { overflow-x: auto; }
+      .event-card { flex-direction: column; gap: 9px; }
+      .event-actions { align-self: flex-end; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .dialog-head { padding: 15px; }
+      .dialog-body { padding: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">P</div>
+        <div class="brand-copy"><div class="brand-name">DemoField Operations Monitor</div><div class="brand-caption">Operações de campo</div></div>
+        <button class="collapse-button" id="collapseSidebar" type="button" aria-label="Recolher navegação" title="Recolher navegação">‹</button>
+      </div>
+      <nav class="nav">
+        <button class="nav-button" type="button" data-view="overview" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></span><span class="nav-label">Visão geral</span></button>
+        <button class="nav-button" type="button" data-view="assets"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/></svg></span><span class="nav-label">Ativos</span></button>
+        <button class="nav-button" type="button" data-view="supplies"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg></span><span class="nav-label">Insumos</span></button>
+        <button class="nav-button" type="button" data-view="notifications"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="nav-label">Notificações</span><span class="nav-count" id="notificationCount" hidden>0</span></button>
+        <button class="nav-button" type="button" data-view="reports"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-4m4 4V7m4 9v-6"/></svg></span><span class="nav-label">Relatórios</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection" id="apiConnection" role="status" aria-live="polite"><span class="connection-dot"></span><div class="connection-copy"><div class="connection-title" id="connectionTitle">Conectando à API</div><div class="connection-detail" id="connectionDetail">Verificando serviço</div></div></div>
+        <div class="powered">▣ &nbsp; DemoField</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Abrir navegação"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span></button>
+        <label class="global-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="globalSearch" type="search" autocomplete="off" placeholder="Buscar ativo, local ou notificação..." aria-label="Busca global"></label>
+        <span class="topbar-spacer"></span>
+        <span class="sync-time" id="syncTime">Aguardando sincronização</span>
+        <button class="icon-button" id="notificationPermission" type="button" title="Ativar notificações do Windows" aria-label="Ativar notificações do Windows"><span class="icon"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span></button>
+        <button class="button button-primary" id="refreshButton" type="button"><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.5-2L20 12M4 12l2.9 5a7 7 0 0 0 11.5-2"/></svg></span><span class="refresh-label">Atualizar dados</span></button>
+      </header>
+      <div class="content">
+        <div class="page-heading"><div><div class="page-kicker">Monitoramento operacional</div><h1 id="pageTitle">Visão geral</h1><p id="pageDescription">Acompanhe ativos, insumos e ocorrências recentes.</p></div><span class="results-count" id="pageMeta"></span></div>
+        <div class="notice-info" id="loadNotice" role="status" aria-live="polite" hidden></div>
+
+        <section class="view is-active" id="overviewView" aria-label="Visão geral">
+          <div class="metrics" id="metrics"></div>
+          <div class="overview-grid">
+            <section class="panel">
+              <div class="panel-heading"><div><h2>Ativos</h2><p>Visão operacional do parque monitorado</p></div><button class="button button-quiet" type="button" data-open-view="assets">Ver todas</button></div>
+              <div class="section-toolbar"><select class="select" id="overviewStatusFilter" aria-label="Filtrar ativos por estado"><option value="all">Todos os estados</option><option value="critical">Crítico</option><option value="attention">Atenção</option><option value="normal">Normal</option><option value="unknown">Sem leitura</option></select><span class="toolbar-spacer"></span><div class="segmented" aria-label="Visualização dos ativos"><button type="button" data-asset-mode="table" aria-pressed="true">Tabela</button><button type="button" data-asset-mode="cards" aria-pressed="false">Cards</button></div></div>
+              <div id="overviewAssetContent"></div>
+            </section>
+            <section class="panel notification-panel"><div class="panel-heading"><div><h2>Notificações</h2><p>Notificações processadas recentemente</p></div><button class="button button-quiet" type="button" data-open-view="notifications">Ver todas</button></div><div class="panel-content"><div class="notification-list" id="overviewNotifications"></div></div></section>
+          </div>
+        </section>
+
+        <section class="view" id="assetsView" aria-label="Ativos">
+          <div class="panel"><div class="panel-heading"><div><h2>Parque de ativos</h2><p>Dados identificados nas notificações DemoField recebidas.</p></div><div class="segmented" aria-label="Visualização dos ativos"><button type="button" data-asset-mode="table" aria-pressed="true">Tabela</button><button type="button" data-asset-mode="cards" aria-pressed="false">Cards</button></div></div>
+            <div class="section-toolbar"><select class="select" id="assetStatusFilter" aria-label="Filtrar por estado"><option value="all">Todos os estados</option><option value="critical">Crítico</option><option value="attention">Atenção</option><option value="normal">Normal</option><option value="unknown">Sem leitura</option></select><select class="select" id="locationFilter" aria-label="Filtrar por localização"><option value="all">Todos os locais</option></select><select class="select" id="assetSort" aria-label="Ordenar ativos"><option value="priority">Maior criticidade</option><option value="name">Nome A-Z</option><option value="reading">Leitura mais recente</option></select><span class="toolbar-spacer"></span><span class="results-count" id="assetResultCount"></span></div>
+            <div id="assetListContent"></div>
+          </div>
+        </section>
+
+        <section class="view" id="suppliesView" aria-label="Insumos">
+          <div class="panel"><div class="panel-heading"><div><h2>Insumos</h2><p>Níveis atuais coletados nas notificações; insumos sem leitura não são estimados.</p></div><span class="results-count" id="supplyResultCount"></span></div>
+            <div class="section-toolbar"><select class="select" id="supplyStatusFilter" aria-label="Filtrar insumos por estado"><option value="all">Todos os estados</option><option value="critical">Vazio / crítico</option><option value="attention">Abaixo do limite</option><option value="normal">Normal</option></select><select class="select" id="supplyTypeFilter" aria-label="Filtrar por tipo"><option value="all">Todos os tipos</option></select></div>
+            <div id="supplyListContent"></div>
+          </div>
+        </section>
+
+        <section class="view view-notifications" id="notificationsView" aria-label="Notificações">
+          <div class="panel"><div class="panel-heading"><div><h2>Central de notificações</h2><p>Processamento de notificação e estado dos pedidos são acompanhamentos distintos.</p></div></div>
+            <div class="notification-tabs"><button type="button" data-notification-tab="notifications" aria-pressed="true">Notificações processadas</button><button type="button" data-notification-tab="requests" aria-pressed="false">Pedidos de reposição <span id="requestPendingCount"></span></button></div>
+            <div id="notificationSection"><div class="section-toolbar"><select class="select" id="notificationStatusFilter" aria-label="Filtrar notificações por processamento"><option value="all">Todos</option><option value="PENDING">Pendentes</option><option value="PROCESSING">Em processamento</option><option value="PROCESSED">Processadas</option><option value="FAILED">Falhas</option></select><span class="toolbar-spacer"></span><span class="results-count" id="notificationResultCount"></span></div><div class="event-list" id="notificationEvents"></div></div>
+            <div id="requestSection" hidden><div class="section-toolbar"><select class="select" id="requestStatusFilter" aria-label="Filtrar pedidos por estado"><option value="all">Todos os estados</option><option value="PENDING">Pendentes</option><option value="SENT">Enviados</option><option value="RESOLVED">Resolvidos</option><option value="CANCELLED">Cancelados</option></select><span class="toolbar-spacer"></span><span class="results-count" id="requestResultCount"></span></div><div class="event-list" id="requestEvents"></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="reportsView" aria-label="Relatórios">
+          <div class="page-heading"><div><h2>Resumo do parque</h2><p>Distribuições calculadas a partir do estado atual e dos incidentes armazenados.</p></div></div>
+          <div class="report-grid"><section class="panel"><div class="panel-heading"><h2>Estado dos ativos</h2></div><div class="panel-content" id="assetReport"></div></section><section class="panel"><div class="panel-heading"><h2>Estado dos insumos</h2></div><div class="panel-content" id="supplyReport"></div></section><section class="panel"><div class="panel-heading"><h2>Incidentes recentes registrados</h2></div><div class="panel-content" id="incidentReport"></div></section><section class="panel"><div class="panel-heading"><h2>Dados disponíveis</h2></div><div class="panel-content"><p class="text-muted">O sistema armazena leituras históricas de insumos, mas ainda não oferece uma rota para consultá-las. Gráficos de consumo e tendências não são exibidos sem essa API.</p><p class="text-muted">Dados técnicos do ativo não são inferidos pelo sistema demonstrativo.</p></div></section></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="assetDialog" aria-labelledby="dialogTitle"><div class="dialog-head"><div><h2 id="dialogTitle">Detalhes do ativo</h2><div class="text-muted" id="dialogSubtitle"></div></div><button class="icon-button" id="closeDialog" type="button" aria-label="Fechar detalhes">✕</button></div><div class="dialog-body" id="dialogBody"></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="live-alert-region" id="liveAlertRegion" role="region" aria-label="Alertas em tempo real" aria-live="polite" aria-relevant="additions"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const api = '/api';
+    const pageSize = 20;
+    const state = {
+      view: 'overview',
+      assetMode: 'table',
+      notificationTab: 'notifications',
+      globalSearch: '',
+      assetStatus: 'all',
+      location: 'all',
+      assetSort: 'priority',
+      supplyStatus: 'all',
+      supplyType: 'all',
+      notificationStatus: 'all',
+      requestStatus: 'all',
+      pages: { assets: 1, overview: 1, supplies: 1, notifications: 1, requests: 1 },
+      summary: null,
+      assets: [],
+      supplies: [],
+      emptyInsumos: [],
+      lowInsumos: [],
+      incidents: [],
+      notifications: [],
+      requests: [],
+      apiOnline: null,
+      liveEventsConnected: false,
+      loading: false,
+      lastSync: null,
+      failures: [],
+    };
+    const seenLiveAlerts = new Set();
+    const supplyTypes = {
+      diesel: { name: 'Diesel', color: '#f59e0b' },
+      oil: { name: 'Óleo', color: '#334155' },
+      filter: { name: 'Filtro', color: '#06b6d4' },
+      battery: { name: 'Bateria', color: '#16a34a' },
+    };
+    const viewCopy = {
+      overview: ['Visão geral', 'Acompanhe ativos, insumos e ocorrências recentes.'],
+      assets: ['Ativos', 'Localize ativos, compare níveis e consulte dados registrados.'],
+      supplies: ['Insumos', 'Acompanhe cada insumo sem estimativas ou níveis inventados.'],
+      notifications: ['Notificações', 'Consulte o processamento de notificações e gerencie pedidos de reposição.'],
+      reports: ['Relatórios', 'Distribuições e ocorrências derivadas dos registros disponíveis.'],
+    };
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const toDate = (value) => value ? new Date(value) : null;
+    const formatDate = (value) => { const date = toDate(value); return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Sem leitura'; };
+    const byId = (id) => document.getElementById(id);
+    const normalizeSupplyType = (value) => {
+      const key = String(value ?? '').toLocaleLowerCase('pt-BR');
+      if (key.includes('diesel')) return supplyTypes.diesel;
+      if (key.includes('óleo') || key.includes('oleo') || key.includes('oil')) return supplyTypes.oil;
+      if (key.includes('filtro') || key.includes('filter')) return supplyTypes.filter;
+      if (key.includes('bateria') || key.includes('battery')) return supplyTypes.battery;
+      return { name: value || 'Insumo', color: '#64748b' };
+    };
+    const fetchJson = async (path) => {
+      const response = await fetch(path, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('A API respondeu ' + response.status + ' para ' + path);
+      return response.json();
+    };
+    const fetchCollection = async (path) => {
+      const limit = 100;
+      const first = await fetchJson(path + '?page=1&limit=' + limit);
+      const items = first.items || [];
+      const pageCount = Math.ceil((first.total || items.length) / limit);
+      if (pageCount <= 1) return items;
+      const laterPages = await Promise.all(Array.from({ length: pageCount - 1 }, (_, index) => fetchJson(path + '?page=' + (index + 2) + '&limit=' + limit)));
+      return items.concat(...laterPages.map((page) => page.items || []));
+    };
+    const toast = (message) => {
+      const element = byId('toast');
+      element.textContent = message;
+      element.hidden = false;
+      window.clearTimeout(toast.timer);
+      toast.timer = window.setTimeout(() => { element.hidden = true; }, 3500);
+    };
+    const setConnection = (online) => {
+      state.apiOnline = online;
+      const connection = byId('apiConnection');
+      connection.classList.toggle('is-online', online === true);
+      connection.classList.toggle('is-offline', online === false);
+      byId('connectionTitle').textContent = online ? 'API online' : 'API indisponível';
+      byId('connectionDetail').textContent = online
+        ? state.liveEventsConnected ? 'Alertas em tempo real conectados' : 'Atualização automática ativa'
+        : 'Não foi possível consultar o serviço';
+    };
+    function updateNotificationPermissionButton() {
+      const button = byId('notificationPermission');
+      const supported = 'Notification' in window;
+      button.hidden = !supported;
+      if (!supported) return;
+      const granted = Notification.permission === 'granted';
+      button.title = granted ? 'Notificações do Windows ativadas' : 'Ativar notificações do Windows';
+      button.setAttribute('aria-label', button.title);
+      button.setAttribute('aria-pressed', String(granted));
+      button.style.color = granted ? 'var(--blue)' : '';
+    }
+    function openAssetFromAlert(assetName) {
+      state.globalSearch = assetName;
+      byId('globalSearch').value = assetName;
+      state.assetStatus = 'all';
+      state.location = 'all';
+      switchView('assets');
+    }
+    function showLiveAlert(payload) {
+      if (!payload) return;
+      const alertKey = payload.externalId || [payload.lowestSupply?.assetName, payload.lowestSupply?.supplyType, payload.lowestSupply?.lastReadAt, payload.processedAt].join(':');
+      if (alertKey && seenLiveAlerts.has(alertKey)) return;
+      if (alertKey) {
+        seenLiveAlerts.add(alertKey);
+        if (seenLiveAlerts.size > 100) seenLiveAlerts.delete(seenLiveAlerts.values().next().value);
+      }
+
+      const supply = payload.lowestSupply;
+      const assetIncident = (payload.assetIncidents || [])[0];
+      if (!supply && !assetIncident) return;
+
+      const isEmpty = supply?.status === 'EMPTY';
+      const title = supply ? (isEmpty ? 'Insumo vazio' : 'Insumo em atenção') : 'Alerta do ativo';
+      const message = supply
+        ? (supply.assetName || 'Ativo') + ' · ' + normalizeSupplyType(supply.supplyType).name + ' com ' + Number(supply.percentage) + '%'
+        : (assetIncident.assetName || 'Ativo') + ' · ' + (assetIncident.incidentType || 'Falha detectada');
+      const readTime = supply?.lastReadAt ? 'Última leitura: ' + formatDate(supply.lastReadAt) : 'Notificação recebida: ' + formatDate(payload.receivedAt);
+      const extraCount = Math.max(0, (payload.alertReadings || []).length - 1);
+      const detail = extraCount ? readTime + ' · mais ' + extraCount + ' insumo(s) em alerta nesta notificação' : readTime;
+      const nativeBody = message + '\n' + detail;
+
+      if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+        const systemNotification = new Notification(title, { body: nativeBody, tag: 'demofield-' + alertKey, renotify: true });
+        systemNotification.onclick = () => {
+          window.focus();
+          if (supply?.assetName) openAssetFromAlert(supply.assetName);
+          systemNotification.close();
+        };
+      } else {
+        const card = document.createElement('article');
+        card.className = 'live-alert' + (isEmpty ? ' is-empty' : '') + (!supply ? ' is-error' : '');
+        const icon = document.createElement('span');
+        icon.className = 'live-alert-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = isEmpty ? '!' : supply ? '%' : 'i';
+        const copy = document.createElement('div');
+        const brand = document.createElement('div');
+        brand.className = 'live-alert-brand';
+        brand.textContent = 'DemoField Operations Monitor · agora';
+        const heading = document.createElement('div');
+        heading.className = 'live-alert-title';
+        heading.textContent = title;
+        const body = document.createElement('div');
+        body.className = 'live-alert-message';
+        body.textContent = message;
+        const time = document.createElement('div');
+        time.className = 'live-alert-time';
+        time.textContent = detail;
+        copy.append(brand, heading, body, time);
+        if (supply?.assetName) {
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.className = 'live-alert-action';
+          action.textContent = 'Ver ativo';
+          action.addEventListener('click', () => openAssetFromAlert(supply.assetName));
+          copy.append(action);
+        }
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'live-alert-close';
+        close.setAttribute('aria-label', 'Fechar notificação');
+        close.textContent = '×';
+        close.addEventListener('click', () => card.remove());
+        card.append(icon, copy, close);
+        byId('liveAlertRegion').prepend(card);
+        window.setTimeout(() => card.remove(), 12000);
+      }
+
+      void loadData({ quiet: true });
+    }
+    function connectLiveAlerts() {
+      if (typeof window.io !== 'function') return;
+      const socket = window.io();
+      socket.on('connect', () => {
+        state.liveEventsConnected = true;
+        if (state.apiOnline) setConnection(true);
+      });
+      socket.on('disconnect', () => {
+        state.liveEventsConnected = false;
+        if (state.apiOnline) setConnection(true);
+      });
+      socket.on('DEMOFIELD_NOTIFICATION', showLiveAlert);
+    }
+    const supplyState = (supply) => {
+      const id = supply.id;
+      const pct = Number(supply.currentPercentage ?? 0);
+      if (state.emptyInsumos.some((item) => item.id === id) || pct <= 0) return 'critical';
+      if (state.lowInsumos.some((item) => item.id === id) || pct <= 20) return 'attention';
+      return 'normal';
+    };
+    const assetState = (asset) => {
+      if (!asset.supplies.length) return 'unknown';
+      const statuses = asset.supplies.map(supplyState);
+      if (statuses.includes('critical')) return 'critical';
+      if (statuses.includes('attention')) return 'attention';
+      return 'normal';
+    };
+    const statusLabel = (status) => ({ critical: 'Crítico', attention: 'Atenção', normal: 'Normal', unknown: 'Sem leitura' })[status] || status;
+    const statusBadge = (status) => '<span class="status-badge status-' + status + '">' + statusLabel(status) + '</span>';
+    const notificationStatusLabel = (status) => ({ PENDING: 'Pendente', PROCESSING: 'Em processamento', PROCESSED: 'Processada', FAILED: 'Falha' })[status] || status || 'Desconhecido';
+    const requestStatusLabel = (status) => ({ PENDING: 'Pendente', SENT: 'Enviado', RESOLVED: 'Resolvido', CANCELLED: 'Cancelado' })[status] || status || 'Desconhecido';
+    const notificationBadge = (status) => '<span class="status-badge status-' + String(status || 'unknown').toLowerCase() + '">' + escapeHtml(notificationStatusLabel(status)) + '</span>';
+    const requestBadge = (status) => '<span class="status-badge status-' + String(status || 'unknown').toLowerCase() + '">' + escapeHtml(requestStatusLabel(status)) + '</span>';
+    const assetName = (item) => item && item.asset ? item.asset.label || 'Ativo' : 'Ativo';
+    const isDemoAsset = (asset) => /^DEMO\s*-/i.test(String(asset && asset.label || '').trim());
+    const realAssets = () => (state.assets || []).filter((asset) => !isDemoAsset(asset));
+    const isDemoSupply = (supply) => {
+      const parent = supply.asset || state.assets.find((asset) => asset.id === supply.assetId) || {};
+      return isDemoAsset(parent);
+    };
+    const realInsumos = () => (state.supplies || []).filter((supply) => !isDemoSupply(supply));
+    const realLowInsumos = () => (state.lowInsumos || []).filter((supply) => !isDemoSupply(supply));
+    const realEmptyInsumos = () => (state.emptyInsumos || []).filter((supply) => !isDemoSupply(supply));
+    const isDemoNotification = (notification) => String(notification.externalId || '').startsWith('demo-field-') || /^\[DEMO\]/i.test(String(notification.subject || '').trim());
+    const realNotifications = () => (state.notifications || []).filter((notification) => !isDemoNotification(notification));
+    const isDemoRequest = (request) => isDemoAsset(request.supplyLevel && request.supplyLevel.asset);
+    const realRequests = () => (state.requests || []).filter((request) => !isDemoRequest(request));
+    const realIncidents = () => (state.incidents || []).filter((error) => {
+      const sourceIsDemo = String(error.sourceNotificationId || '').startsWith('demo-field-');
+      const relatedAsset = error.asset || state.assets.find((asset) => asset.id === error.assetId);
+      return !sourceIsDemo && !isDemoAsset(relatedAsset);
+    });
+
+    async function loadData({ quiet = false } = {}) {
+      if (state.loading) return;
+      const hadPreviousReadings = state.lastSync !== null;
+      const previousReadings = new Map(realInsumos().map((supply) => [supply.id, { lastSeenAt: supply.lastSeenAt, percentage: supply.currentPercentage }]));
+      state.loading = true;
+      byId('refreshButton').disabled = true;
+      byId('refreshButton').setAttribute('aria-busy', 'true');
+      if (!quiet && !state.lastSync) showNotice('Carregando dados do monitor...');
+      const jobs = [
+        fetchJson(api + '/health'),
+        fetchJson(api + '/dashboard'),
+        fetchCollection(api + '/assets'),
+        fetchCollection(api + '/supplies'),
+        fetchCollection(api + '/supplies/empty'),
+        fetchCollection(api + '/supplies/low'),
+        fetchCollection(api + '/asset-incidents'),
+        fetchCollection(api + '/notifications'),
+        fetchCollection(api + '/restock-requests'),
+      ];
+      const results = await Promise.allSettled(jobs);
+      state.failures = [];
+      const take = (index, key) => {
+        const result = results[index];
+        if (result.status === 'fulfilled') state[key] = result.value;
+        else state.failures.push(result.reason instanceof Error ? result.reason.message : 'Falha ao consultar ' + key);
+      };
+      if (results[0].status === 'fulfilled') setConnection(true);
+      else { setConnection(false); state.failures.push('Não foi possível verificar a API.'); }
+      take(1, 'summary');
+      take(2, 'assets');
+      take(3, 'supplies');
+      take(4, 'emptyInsumos');
+      take(5, 'lowInsumos');
+      take(6, 'incidents');
+      take(7, 'notifications');
+      take(8, 'requests');
+      if (hadPreviousReadings && !state.liveEventsConnected && results[3].status === 'fulfilled') {
+        const changedReadings = realInsumos().filter((supply) => {
+          const previous = previousReadings.get(supply.id);
+          return previous && previous.lastSeenAt !== supply.lastSeenAt && Number(supply.currentPercentage) <= 20;
+        });
+        if (changedReadings.length) {
+          changedReadings.sort((a, b) => Number(a.currentPercentage) - Number(b.currentPercentage));
+          const lowest = changedReadings[0];
+          showLiveAlert({
+            externalId: 'poll-' + lowest.id + '-' + lowest.lastSeenAt,
+            lowestSupply: {
+              assetName: lowest.asset?.label || 'Ativo',
+              supplyType: lowest.supplyType,
+              percentage: lowest.currentPercentage,
+              status: Number(lowest.currentPercentage) <= 0 ? 'EMPTY' : 'ATTENTION',
+              lastReadAt: lowest.lastSeenAt,
+            },
+            alertReadings: changedReadings,
+          });
+        }
+      }
+      if (state.failures.length) {
+        showNotice('Dados parciais: ' + state.failures.join(' '), true);
+      } else {
+        byId('loadNotice').hidden = true;
+        state.lastSync = new Date();
+      }
+      state.loading = false;
+      byId('refreshButton').disabled = false;
+      byId('refreshButton').removeAttribute('aria-busy');
+      byId('syncTime').textContent = state.lastSync ? 'Atualizado às ' + state.lastSync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Sincronização incompleta';
+      render();
+    }
+    function showNotice(message, isError = false) {
+      const element = byId('loadNotice');
+      element.textContent = message;
+      element.classList.toggle('notice-error', isError);
+      element.hidden = false;
+    }
+    function buildAssets() {
+      const byAsset = new Map(realAssets().map((asset) => [asset.id, { ...asset, supplies: [] }]));
+      for (const supply of realInsumos()) {
+        const id = supply.assetId || (supply.asset && supply.asset.id);
+        if (!byAsset.has(id)) byAsset.set(id, { id, label: supply.asset && supply.asset.label || 'Ativo', code: null, site: null, supplies: [] });
+        byAsset.get(id).supplies.push(supply);
+      }
+      return Array.from(byAsset.values());
+    }
+    function getLastReading(asset) {
+      return asset.supplies.map((supply) => toDate(supply.lastSeenAt)).filter((date) => date && !Number.isNaN(date.getTime())).sort((a, b) => b - a)[0] || null;
+    }
+    function matchesSearch(asset) {
+      const q = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      if (!q) return true;
+      return [asset.label, asset.code, asset.site, ...asset.supplies.map((supply) => supply.supplyType)].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(q));
+    }
+    function filteredAssets({ overview = false } = {}) {
+      const statusFilter = overview ? byId('overviewStatusFilter').value : state.assetStatus;
+      const items = buildAssets().filter((asset) => matchesSearch(asset) && (statusFilter === 'all' || assetState(asset) === statusFilter) && (overview || state.location === 'all' || asset.site === state.location));
+      const readingTime = (asset) => getLastReading(asset)?.getTime() || 0;
+      items.sort((a, b) => {
+        if (state.assetSort === 'name') return String(a.label).localeCompare(String(b.label), 'pt-BR');
+        if (state.assetSort === 'reading') return readingTime(b) - readingTime(a);
+        const priority = { critical: 0, attention: 1, unknown: 2, normal: 3 };
+        return priority[assetState(a)] - priority[assetState(b)] || String(a.label).localeCompare(String(b.label), 'pt-BR');
+      });
+      return items;
+    }
+    function supplyMarkup(supply) {
+      const color = normalizeSupplyType(supply.supplyType);
+      const pct = Math.max(0, Math.min(100, Number(supply.currentPercentage ?? 0)));
+      return '<div class="supply-line" title="' + escapeHtml(color.name) + ': ' + pct + '%"><span class="supply-dot" style="--supply-color:' + color.color + '"></span><span class="supply-name">' + escapeHtml(color.name) + '</span><span class="supply-track" role="progressbar" aria-label="' + escapeHtml(color.name) + '" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span class="supply-fill" style="width:' + pct + '%;--supply-color:' + color.color + '"></span></span><span class="supply-percent">' + pct + '%</span></div>';
+    }
+    function emptyState(title, detail = '') {
+      return '<div class="empty-state"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(detail) + '</div>';
+    }
+    function pageSlice(items, key) {
+      const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+      state.pages[key] = Math.min(Math.max(1, state.pages[key]), pageCount);
+      const page = state.pages[key];
+      const start = (page - 1) * pageSize;
+      const rows = items.slice(start, start + pageSize);
+      return { rows, page, pageCount, start, end: Math.min(start + pageSize, items.length), total: items.length };
+    }
+    function paginationMarkup(data, key) {
+      return '<div class="pagination"><span class="results-count">' + (data.total ? (data.start + 1) + '–' + data.end + ' de ' + data.total : '0 resultados') + '</span><div class="pagination-controls"><button class="page-button" type="button" data-page-key="' + key + '" data-page="' + (data.page - 1) + '" aria-label="Página anterior" ' + (data.page <= 1 ? 'disabled' : '') + '>‹</button><span class="page-current">Página ' + data.page + ' de ' + data.pageCount + '</span><button class="page-button" type="button" data-page-key="' + key + '" data-page="' + (data.page + 1) + '" aria-label="Próxima página" ' + (data.page >= data.pageCount ? 'disabled' : '') + '>›</button></div></div>';
+    }
+    function assetRow(asset) {
+      const code = asset.code ? '<span class="asset-meta">' + escapeHtml(asset.code) + '</span>' : '';
+      const location = asset.site ? escapeHtml(asset.site) : '<span class="text-muted">—</span>';
+      const supplies = asset.supplies.length ? asset.supplies.slice().sort((a, b) => Number(a.currentPercentage) - Number(b.currentPercentage)).map(supplyMarkup).join('') : '<span class="text-muted">Sem leitura de insumo</span>';
+      const lastReading = getLastReading(asset);
+      return '<tr><td><div class="asset-cell"><span class="asset-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><span><span class="asset-title">' + escapeHtml(asset.label) + '</span>' + code + '</span></div></td><td>' + location + '</td><td><div class="supply-stack">' + supplies + '</div></td><td>' + statusBadge(assetState(asset)) + '</td><td class="last-seen">' + (lastReading ? formatDate(lastReading) : 'Sem leitura') + '</td><td><button class="row-action" type="button" data-asset-details="' + escapeHtml(asset.id) + '">Detalhes</button></td></tr>';
+    }
+    function renderAssetTable(items, key, compact = false) {
+      const data = pageSlice(items, key);
+      if (!data.total) return emptyState('Nenhuma ativo encontrada', 'Ajuste a busca ou os filtros para ampliar os resultados.');
+      const heading = '<div class="table-wrap"><table><thead><tr><th>Ativo</th><th>Localização</th><th>Insumos</th><th>Estado</th><th>Última leitura</th><th>Ações</th></tr></thead><tbody>';
+      return heading + data.rows.map(assetRow).join('') + '</tbody></table></div>' + paginationMarkup(data, key);
+    }
+    function renderAssetCards(items, key) {
+      const data = pageSlice(items, key);
+      if (!data.total) return emptyState('Nenhuma ativo encontrada', 'Ajuste a busca ou os filtros para ampliar os resultados.');
+      const cards = data.rows.map((asset) => {
+        const supplies = asset.supplies.length ? asset.supplies.map(supplyMarkup).join('') : '<span class="text-muted">Sem leitura de insumo</span>';
+        const reading = getLastReading(asset);
+        const metadata = [asset.site, asset.code].filter(Boolean).map(escapeHtml).join(' · ');
+        return '<article class="asset-card"><div class="asset-cell"><span class="asset-glyph" aria-hidden="true">▣</span><span><span class="asset-title">' + escapeHtml(asset.label) + '</span>' + (metadata ? '<span class="asset-meta">' + metadata + '</span>' : '') + '</span></div><div class="supply-stack">' + supplies + '</div><div class="card-footer">' + statusBadge(assetState(asset)) + '<span class="text-muted">' + (reading ? formatDate(reading) : 'Sem leitura') + '</span><button class="row-action" type="button" data-asset-details="' + escapeHtml(asset.id) + '">Detalhes</button></div></article>';
+      }).join('');
+      return '<div class="panel-content"><div class="cards-grid">' + cards + '</div></div>' + paginationMarkup(data, key);
+    }
+    function assetListMarkup(items, key, compact = false) {
+      return state.assetMode === 'cards' && !compact ? renderAssetCards(items, key) : renderAssetTable(items, key, compact);
+    }
+    function notificationCard(notification, full = false) {
+      const status = notification.status || 'PENDING';
+      const error = status === 'FAILED' && notification.errorMessage ? '<div class="notification-subtitle">' + escapeHtml(notification.errorMessage) + '</div>' : '';
+      return '<article class="notification-item"><span class="notification-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></span><div class="notification-title">' + escapeHtml(notification.subject || 'Notificação sem assunto') + '</div><div class="notification-subtitle">' + escapeHtml(notificationStatusLabel(status)) + (notification.processedAt ? ' · Processada em ' + formatDate(notification.processedAt) : '') + '</div>' + error + '<div class="notification-time">Recebida ' + formatDate(notification.receivedAt) + '</div></article>';
+    }
+    function filteredNotifications() {
+      const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      return realNotifications().filter((notification) => (state.notificationStatus === 'all' || notification.status === state.notificationStatus) && (!query || [notification.subject, notification.errorMessage].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
+    }
+    function renderOverviewNotifications() {
+      const items = realNotifications().slice().sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt)).slice(0, 5);
+      byId('overviewNotifications').innerHTML = items.length ? items.map((item) => notificationCard(item)).join('') : emptyState('Nenhuma notificação processada', 'Notificações novas aparecerão aqui após a coleta.');
+    }
+    function renderNotifications() {
+      const items = filteredNotifications();
+      const data = pageSlice(items, 'notifications');
+      byId('notificationResultCount').textContent = data.total + (data.total === 1 ? ' notificação' : ' notificações');
+      byId('notificationEvents').innerHTML = data.total ? data.rows.map((notification) => {
+        const failure = notification.status === 'FAILED' && notification.errorMessage ? '<div class="notification-subtitle">Motivo: ' + escapeHtml(notification.errorMessage) + '</div>' : '';
+        return '<article class="event-card"><div class="event-main"><div class="notification-title">' + escapeHtml(notification.subject || 'Notificação sem assunto') + '</div><div class="notification-subtitle">Recebida em ' + formatDate(notification.receivedAt) + (notification.processedAt ? ' · Processada em ' + formatDate(notification.processedAt) : '') + '</div>' + failure + '</div><div class="event-actions">' + notificationBadge(notification.status) + '</div></article>';
+      }).join('') : emptyState('Nenhuma notificação corresponde aos filtros', 'O estado de processamento da notificação não indica se o problema físico foi resolvido.');
+      byId('notificationEvents').insertAdjacentHTML('beforeend', paginationMarkup(data, 'notifications'));
+    }
+    function filteredRequests() {
+      const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      return realRequests().filter((request) => (state.requestStatus === 'all' || request.status === state.requestStatus) && (!query || [request.supplyLevel && request.supplyLevel.asset && request.supplyLevel.asset.label, request.supplyLevel && request.supplyLevel.supplyType, request.vendor && request.vendor.name].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
+    }
+    function renderRequests() {
+      const items = filteredRequests();
+      const data = pageSlice(items, 'requests');
+      byId('requestResultCount').textContent = data.total + (data.total === 1 ? ' pedido' : ' pedidos');
+      byId('requestEvents').innerHTML = data.total ? data.rows.map((request) => {
+        const supply = request.supplyLevel || {};
+        const asset = supply.asset || {};
+        const actions = request.status === 'PENDING' ? '<button class="button button-quiet" type="button" data-request-action="send" data-request-id="' + escapeHtml(request.id) + '">Marcar como enviado</button><button class="button button-quiet" type="button" data-request-action="resolve" data-request-id="' + escapeHtml(request.id) + '">Resolver pedido</button>' : '';
+        return '<article class="event-card"><div class="event-main"><div class="notification-title">Reposição · ' + escapeHtml(asset.label || 'Ativo') + ' · ' + escapeHtml(normalizeSupplyType(supply.supplyType).name) + '</div><div class="notification-subtitle">Criado em ' + formatDate(request.requestedAt) + (request.vendor ? ' · Fornecedor: ' + escapeHtml(request.vendor.name) : '') + '</div><div class="notification-subtitle">Pedido de reposição; este estado é independente do processamento da notificação.</div></div><div class="event-actions">' + requestBadge(request.status) + actions + '</div></article>';
+      }).join('') : emptyState('Nenhum pedido corresponde aos filtros', 'Pedidos de reposição são criados quando uma leitura atende à regra de insumo vazio.');
+      byId('requestEvents').insertAdjacentHTML('beforeend', paginationMarkup(data, 'requests'));
+    }
+    function filteredInsumos() {
+      const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
+      const items = realInsumos().filter((supply) => {
+        const color = normalizeSupplyType(supply.supplyType);
+        const parent = supply.asset || state.assets.find((asset) => asset.id === supply.assetId) || {};
+        return (state.supplyStatus === 'all' || supplyState(supply) === state.supplyStatus) && (state.supplyType === 'all' || color.name === state.supplyType) && (!query || [parent.label, parent.site, supply.supplyType].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query)));
+      });
+      const priority = { critical: 0, attention: 1, normal: 2 };
+      return items.sort((a, b) => priority[supplyState(a)] - priority[supplyState(b)] || Number(a.currentPercentage) - Number(b.currentPercentage));
+    }
+    function renderInsumos() {
+      const items = filteredInsumos();
+      const data = pageSlice(items, 'supplies');
+      byId('supplyResultCount').textContent = data.total + (data.total === 1 ? ' insumo' : ' insumos');
+      if (!data.total) { byId('supplyListContent').innerHTML = emptyState('Nenhum insumo corresponde aos filtros', 'Não há níveis estimados para insumos sem leitura.'); return; }
+      const body = data.rows.map((supply) => {
+        const parent = supply.asset || state.assets.find((asset) => asset.id === supply.assetId) || {};
+        const color = normalizeSupplyType(supply.supplyType);
+        return '<tr><td>' + escapeHtml(parent.label || 'Ativo') + '</td><td><span class="supply-dot" style="--supply-color:' + color.color + ';display:inline-block;vertical-align:middle;margin-right:7px"></span>' + escapeHtml(color.name) + '</td><td><div class="supply-stack supply-table">' + supplyMarkup(supply) + '</div></td><td>' + statusBadge(supplyState(supply)) + '</td><td class="last-seen">' + formatDate(supply.lastSeenAt) + '</td></tr>';
+      }).join('');
+      byId('supplyListContent').innerHTML = '<div class="table-wrap"><table><thead><tr><th>Ativo</th><th>Tipo</th><th>Nível</th><th>Estado</th><th>Última leitura</th></tr></thead><tbody>' + body + '</tbody></table></div>' + paginationMarkup(data, 'supplies');
+    }
+    function renderMetrics() {
+      const assets = realAssets();
+      const supplies = realInsumos();
+      const emptyInsumos = realEmptyInsumos();
+      const criticalAssets = new Set(emptyInsumos.map((supply) => supply.assetId || supply.asset && supply.asset.id).filter(Boolean)).size;
+      const pendingRequests = realRequests().filter((request) => request.status === 'PENDING').length;
+      const metrics = [
+        { key: 'assets', label: 'Ativos monitorados', value: assets.length, hint: 'Ativos cadastrados', icon: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>', view: 'assets', filter: 'critical' },
+        { key: 'critical', label: 'Ativos críticos', value: criticalAssets, hint: 'Com ao menos um insumo vazio', icon: '<svg viewBox="0 0 24 24"><path d="m12 3 10 18H2L12 3z"/><path d="M12 9v5m0 3h.01"/></svg>', view: 'assets', filter: 'critical', className: 'metric-critical' },
+        { key: 'low', label: 'Insumos abaixo do limite', value: realLowInsumos().length, hint: 'Insumos em atenção', icon: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>', view: 'supplies', filter: 'attention', className: 'metric-low' },
+        { key: 'empty', label: 'Insumos vazios', value: emptyInsumos.length, hint: 'No limite configurado', icon: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16h6"/></svg>', view: 'supplies', filter: 'critical', className: 'metric-empty' },
+        { key: 'pending', label: 'Reposições pendentes', value: pendingRequests, hint: 'Pedidos aguardando ação', icon: '<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 7l8 6 8-6"/></svg>', view: 'notifications', filter: 'pending', className: 'metric-pending' },
+      ];
+      byId('metrics').innerHTML = metrics.map((metric) => '<button class="metric ' + (metric.className || '') + '" type="button" data-metric-view="' + metric.view + '" data-metric-filter="' + metric.filter + '"><span class="metric-icon" aria-hidden="true">' + metric.icon + '</span><span class="metric-copy"><span class="metric-label">' + metric.label + '</span><span class="metric-value">' + metric.value + '</span><span class="metric-hint">' + metric.hint + '</span></span></button>').join('');
+    }
+    function updateLocations() {
+      const select = byId('locationFilter');
+      const current = select.value;
+      const locations = Array.from(new Set(realAssets().map((asset) => asset.site).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      select.innerHTML = '<option value="all">Todos os locais</option>' + locations.map((location) => '<option value="' + escapeHtml(location) + '">' + escapeHtml(location) + '</option>').join('');
+      if (locations.includes(current)) select.value = current;
+      const colorSelect = byId('supplyTypeFilter');
+      const currentColor = colorSelect.value;
+      const colors = Array.from(new Set(realInsumos().map((supply) => normalizeSupplyType(supply.supplyType).name))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      colorSelect.innerHTML = '<option value="all">Todos os tipos</option>' + colors.map((color) => '<option value="' + escapeHtml(color) + '">' + escapeHtml(color) + '</option>').join('');
+      if (colors.includes(currentColor)) colorSelect.value = currentColor;
+    }
+    function renderAssetViews() {
+      const overviewItems = filteredAssets({ overview: true });
+      const fullItems = filteredAssets();
+      const overview = overviewItems.slice(0, 8);
+      byId('overviewAssetContent').innerHTML = assetListMarkup(overview, 'overview');
+      byId('assetListContent').innerHTML = assetListMarkup(fullItems, 'assets');
+      byId('assetResultCount').textContent = fullItems.length + (fullItems.length === 1 ? ' ativo' : ' ativos');
+      const overviewStatus = byId('overviewStatusFilter').value;
+      byId('assetStatusFilter').value = state.assetStatus;
+      if (state.view !== 'overview' && overviewStatus !== state.assetStatus) byId('overviewStatusFilter').value = state.assetStatus;
+      document.querySelectorAll('[data-asset-mode]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.assetMode === state.assetMode)));
+    }
+    function reportBar(label, value, total, color) {
+      const pct = total ? Math.round((value / total) * 100) : 0;
+      return '<div class="report-row"><span>' + escapeHtml(label) + '</span><span class="report-track"><span class="report-fill" style="display:block;width:' + pct + '%;background:' + color + '"></span></span><strong>' + value + '</strong></div>';
+    }
+    function renderReports() {
+      const assets = realAssets();
+      const supplies = realInsumos();
+      const incidents = realIncidents();
+      const assetTotal = assets.length;
+      const statuses = { critical: 0, attention: 0, normal: 0, unknown: 0 };
+      buildAssets().forEach((asset) => { statuses[assetState(asset)] += 1; });
+      byId('assetReport').innerHTML = assetTotal ? reportBar('Crítico', statuses.critical, assetTotal, '#dc2626') + reportBar('Atenção', statuses.attention, assetTotal, '#d97706') + reportBar('Normal', statuses.normal, assetTotal, '#16a34a') + reportBar('Sem leitura', statuses.unknown, assetTotal, '#94a3b8') : emptyState('Sem ativos cadastrados');
+      const totalInsumos = supplies.length;
+      const supplyCounts = { critical: 0, attention: 0, normal: 0 };
+      supplies.forEach((supply) => { supplyCounts[supplyState(supply)] += 1; });
+      byId('supplyReport').innerHTML = totalInsumos ? reportBar('Vazio / crítico', supplyCounts.critical, totalInsumos, '#dc2626') + reportBar('Atenção', supplyCounts.attention, totalInsumos, '#d97706') + reportBar('Normal', supplyCounts.normal, totalInsumos, '#16a34a') : emptyState('Sem leituras de insumo');
+      const incidentCounts = new Map();
+      incidents.forEach((error) => incidentCounts.set(error.incidentType, (incidentCounts.get(error.incidentType) || 0) + 1));
+      byId('incidentReport').innerHTML = incidentCounts.size ? Array.from(incidentCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name, count]) => reportBar(name, count, incidents.length, '#1677f9')).join('') : emptyState('Nenhum incidente registrado');
+    }
+    function updatePageMeta() {
+      byId('pageMeta').textContent = state.view === 'assets' ? realAssets().length + ' cadastrados' : state.view === 'supplies' ? realInsumos().length + ' insumos' : state.view === 'notifications' ? realNotifications().length + ' notificações · ' + realRequests().length + ' pedidos' : '';
+    }
+    function render() {
+      renderMetrics();
+      updateLocations();
+      renderAssetViews();
+      renderOverviewNotifications();
+      renderInsumos();
+      renderNotifications();
+      renderRequests();
+      renderReports();
+      updatePageMeta();
+      const notifications = realNotifications();
+      const requests = realRequests();
+      const pendingNotifications = notifications.filter((notification) => notification.status === 'PENDING' || notification.status === 'PROCESSING' || notification.status === 'FAILED').length;
+      byId('notificationCount').textContent = pendingNotifications;
+      byId('notificationCount').hidden = pendingNotifications === 0;
+      byId('requestPendingCount').textContent = requests.some((request) => request.status === 'PENDING') ? '(' + requests.filter((request) => request.status === 'PENDING').length + ')' : '';
+    }
+    function switchView(view) {
+      if (!viewCopy[view]) return;
+      state.view = view;
+      document.querySelectorAll('.view').forEach((section) => section.classList.toggle('is-active', section.id === view + 'View'));
+      document.querySelectorAll('.nav-button[data-view]').forEach((button) => {
+        if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+      byId('pageTitle').textContent = viewCopy[view][0];
+      byId('pageDescription').textContent = viewCopy[view][1];
+      byId('appShell').classList.toggle('view-notifications', view === 'notifications');
+      document.body.classList.remove('mobile-nav-open');
+      render();
+    }
+    function setNotificationTab(tab) {
+      state.notificationTab = tab;
+      byId('notificationSection').hidden = tab !== 'notifications';
+      byId('requestSection').hidden = tab !== 'requests';
+      document.querySelectorAll('[data-notification-tab]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.notificationTab === tab)));
+    }
+    function navigateMetric(view, filter) {
+      if (view === 'assets') state.assetStatus = filter;
+      if (view === 'supplies') state.supplyStatus = filter;
+      if (view === 'notifications') { state.requestStatus = 'PENDING'; setNotificationTab('requests'); }
+      switchView(view);
+    }
+    async function openAssetDetails(id) {
+      const dialog = byId('assetDialog');
+      byId('dialogBody').innerHTML = '<div class="empty-state">Carregando detalhes...</div>';
+      dialog.showModal();
+      try {
+        const asset = await fetchJson(api + '/assets/' + encodeURIComponent(id));
+        const relatedIncidents = realIncidents().filter((error) => error.assetId === id || error.asset && error.asset.id === id).slice(0, 8);
+        byId('dialogTitle').textContent = asset.label || 'Ativo';
+        byId('dialogSubtitle').textContent = asset.code || '';
+        const supplies = (asset.supplies || []).map((supply) => '<div class="detail-field"><div class="detail-label">' + escapeHtml(normalizeSupplyType(supply.supplyType).name) + '</div><div class="detail-value">' + Number(supply.currentPercentage ?? 0) + '% · ' + escapeHtml(statusLabel(supplyState(supply))) + '</div><div class="text-muted">Última leitura: ' + formatDate(supply.lastSeenAt) + '</div></div>').join('') || '<div class="text-muted">Nenhuma leitura de insumo disponível.</div>';
+        const incidents = relatedIncidents.length ? relatedIncidents.map((error) => '<div class="detail-field"><div class="detail-value">' + escapeHtml(error.incidentType) + '</div><div class="text-muted">' + formatDate(error.detectedAt) + '</div></div>').join('') : '<div class="text-muted">Nenhum incidente registrado para este ativo.</div>';
+        const locationField = asset.site ? '<div class="detail-field"><div class="detail-label">Localização</div><div class="detail-value">' + escapeHtml(asset.site) + '</div></div>' : '';
+        const codeField = asset.code ? '<div class="detail-field"><div class="detail-label">Código</div><div class="detail-value">' + escapeHtml(asset.code) + '</div></div>' : '';
+        byId('dialogBody').innerHTML = '<div class="detail-grid">' + locationField + codeField + '<div class="detail-field"><div class="detail-label">Cadastro atualizado</div><div class="detail-value">' + formatDate(asset.updatedAt) + '</div></div><div class="detail-field"><div class="detail-label">Estado derivado dos insumos</div><div class="detail-value">' + escapeHtml(statusLabel(assetState({ ...asset, supplies: asset.supplies || [] }))) + '</div></div></div><section><h3>Níveis atuais</h3><div class="detail-grid">' + supplies + '</div></section><section><h3>Incidentes registrados</h3><div class="detail-grid">' + incidents + '</div></section>';
+      } catch (error) {
+        byId('dialogBody').innerHTML = '<div class="error-box">Não foi possível carregar os detalhes desta ativo. ' + escapeHtml(error.message) + '</div>';
+      }
+    }
+    async function updateRequest(id, action, button) {
+      const previousText = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Salvando...';
+      const method = action === 'send' ? 'POST' : 'PATCH';
+      const suffix = action === 'send' ? 'send' : 'resolve';
+      try {
+        const response = await fetch(api + '/restock-requests/' + encodeURIComponent(id) + '/' + suffix, { method, headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('A API respondeu ' + response.status);
+        toast(action === 'send' ? 'Pedido marcado como enviado.' : 'Pedido resolvido.');
+        await loadData({ quiet: true });
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = previousText;
+        toast('Não foi possível atualizar o pedido: ' + error.message);
+      }
+    }
+    function handleClick(event) {
+      const nav = event.target.closest('[data-view]');
+      if (nav) return switchView(nav.dataset.view);
+      const openView = event.target.closest('[data-open-view]');
+      if (openView) return switchView(openView.dataset.openView);
+      const metric = event.target.closest('[data-metric-view]');
+      if (metric) return navigateMetric(metric.dataset.metricView, metric.dataset.metricFilter);
+      const mode = event.target.closest('[data-asset-mode]');
+      if (mode) { state.assetMode = mode.dataset.assetMode; return renderAssetViews(); }
+      const tab = event.target.closest('[data-notification-tab]');
+      if (tab) return setNotificationTab(tab.dataset.notificationTab);
+      const page = event.target.closest('[data-page-key]');
+      if (page && !page.disabled) { state.pages[page.dataset.pageKey] = Number(page.dataset.page); return render(); }
+      const details = event.target.closest('[data-asset-details]');
+      if (details) return openAssetDetails(details.dataset.assetDetails);
+      const requestAction = event.target.closest('[data-request-action]');
+      if (requestAction) return updateRequest(requestAction.dataset.requestId, requestAction.dataset.requestAction, requestAction);
+    }
+    function onFilterChange(event) {
+      const { id, value } = event.target;
+      if (id === 'overviewStatusFilter') state.pages.overview = 1;
+      if (id === 'assetStatusFilter') { state.assetStatus = value; state.pages.assets = 1; }
+      if (id === 'locationFilter') { state.location = value; state.pages.assets = 1; }
+      if (id === 'assetSort') { state.assetSort = value; state.pages.assets = 1; }
+      if (id === 'supplyStatusFilter') { state.supplyStatus = value; state.pages.supplies = 1; }
+      if (id === 'supplyTypeFilter') { state.supplyType = value; state.pages.supplies = 1; }
+      if (id === 'notificationStatusFilter') { state.notificationStatus = value; state.pages.notifications = 1; }
+      if (id === 'requestStatusFilter') { state.requestStatus = value; state.pages.requests = 1; }
+      render();
+    }
+    document.addEventListener('click', handleClick);
+    document.addEventListener('change', onFilterChange);
+    byId('globalSearch').addEventListener('input', (event) => {
+      state.globalSearch = event.target.value;
+      Object.keys(state.pages).forEach((key) => { state.pages[key] = 1; });
+      render();
+    });
+    byId('refreshButton').addEventListener('click', () => loadData());
+    byId('notificationPermission').addEventListener('click', async () => {
+      if (!('Notification' in window)) return toast('Este navegador não oferece notificações do Windows.');
+      if (Notification.permission === 'denied') return toast('Permissão bloqueada nas configurações do navegador.');
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      updateNotificationPermissionButton();
+      toast(permission === 'granted' ? 'Notificações do Windows ativadas.' : 'Permissão para notificações não concedida.');
+    });
+    updateNotificationPermissionButton();
+    connectLiveAlerts();
+    byId('collapseSidebar').addEventListener('click', () => document.body.classList.toggle('sidebar-collapsed'));
+    byId('mobileMenu').addEventListener('click', () => document.body.classList.toggle('mobile-nav-open'));
+    byId('sidebarOverlay').addEventListener('click', () => document.body.classList.remove('mobile-nav-open'));
+    byId('closeDialog').addEventListener('click', () => byId('assetDialog').close());
+    byId('assetDialog').addEventListener('click', (event) => { if (event.target === byId('assetDialog')) byId('assetDialog').close(); });
+    setInterval(() => loadData({ quiet: true }), 30000);
+    loadData();
+  </script>
+</body>
+</html>

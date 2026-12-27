@@ -7,106 +7,106 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum TonerStatus {
+enum SupplyStatus {
   MONITORING
   EMPTY
   RESOLVED
 }
 
-enum ReplenishmentStatus {
+enum RestockStatus {
   PENDING
   SENT
   RESOLVED
   CANCELLED
 }
 
-enum ProcessedEmailStatus {
+enum ProcessedNotificationStatus {
   PENDING
   PROCESSING
   PROCESSED
   FAILED
 }
 
-model Printer {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  hostname  String?
-  location  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  toners    Toner[]
-  errors    PrinterError[]
+model FieldAsset {
+  id        String          @id @default(cuid())
+  label     String          @unique
+  code      String?
+  site      String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  supplies  SupplyLevel[]
+  incidents AssetIncident[]
 }
 
-model Toner {
-  id                String   @id @default(cuid())
-  printerId         String
-  color            String
+model SupplyLevel {
+  id                String        @id @default(cuid())
+  assetId           String
+  supplyType        String
   currentPercentage Int
   lastSeenAt       DateTime @default(now())
   lastNotifiedAt   DateTime?
-  notificationStatus TonerStatus @default(MONITORING)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  printer          Printer  @relation(fields: [printerId], references: [id])
-  readings         TonerReading[]
-  requests         ReplenishmentRequest[]
+  notificationStatus SupplyStatus @default(MONITORING)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  asset            FieldAsset    @relation(fields: [assetId], references: [id])
+  readings         SupplyReading[]
+  requests         RestockRequest[]
 
-  @@unique([printerId, color])
+  @@unique([assetId, supplyType])
 }
 
-model TonerReading {
+model SupplyReading {
   id               String   @id @default(cuid())
-  tonerId          String
+  supplyLevelId    String
   percentage       Int
-  sourceEmailId    String?
-  notificationType String?
+  sourceNotificationId String?
+  classification   String?
   recordedAt       DateTime @default(now())
-  toner            Toner    @relation(fields: [tonerId], references: [id])
+  supplyLevel      SupplyLevel @relation(fields: [supplyLevelId], references: [id])
 }
 
-model PrinterError {
+model AssetIncident {
   id            String   @id @default(cuid())
-  printerId     String
-  errorType     String
-  location      String?
-  queuedJobs    Int?
+  assetId       String
+  incidentType  String
+  site          String?
+  openTasks     Int?
   detectedAt    DateTime
-  sourceEmailId String?
+  sourceNotificationId String?
   createdAt     DateTime @default(now())
-  printer       Printer  @relation(fields: [printerId], references: [id])
+  asset         FieldAsset @relation(fields: [assetId], references: [id])
 }
 
-model Supplier {
+model Vendor {
   id        String   @id @default(cuid())
   name      String
   email     String
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  requests  ReplenishmentRequest[]
+  requests  RestockRequest[]
 }
 
-model ReplenishmentRequest {
-  id             String              @id @default(cuid())
-  tonerId        String
-  status         ReplenishmentStatus @default(PENDING)
-  requestedAt    DateTime            @default(now())
+model RestockRequest {
+  id             String             @id @default(cuid())
+  supplyLevelId  String
+  status         RestockStatus      @default(PENDING)
+  requestedAt    DateTime           @default(now())
   sentAt         DateTime?
-  supplierId     String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  toner          Toner               @relation(fields: [tonerId], references: [id])
-  supplier       Supplier?           @relation(fields: [supplierId], references: [id])
+  vendorId       String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  supplyLevel    SupplyLevel        @relation(fields: [supplyLevelId], references: [id])
+  vendor         Vendor?            @relation(fields: [vendorId], references: [id])
 }
 
-model ProcessedEmail {
-  id           String               @id @default(cuid())
-  externalId   String               @unique
+model ProcessedNotification {
+  id           String                     @id @default(cuid())
+  externalId   String                     @unique
   subject      String
   receivedAt   DateTime
   processedAt  DateTime?
-  status       ProcessedEmailStatus @default(PENDING)
+  status       ProcessedNotificationStatus @default(PENDING)
   errorMessage String?
-  createdAt    DateTime             @default(now())
+  createdAt    DateTime                   @default(now())
 }
