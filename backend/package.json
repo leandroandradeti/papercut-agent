@@ -1,5 +1,5 @@
 {
-  "name": "demofield-operations-monitor",
+  "name": "papercut-agent-monitor",
   "version": "1.0.0",
   "description": "PaperCut Agent backend API",
   "private": true,
@@ -14,7 +14,7 @@
     "prisma:generate": "prisma generate --schema=./prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev --schema=./prisma/schema.prisma --name init",
     "prisma:studio": "prisma studio --schema=./prisma/schema.prisma",
-    "seed:demo": "ts-node prisma/seed-demo.ts"
+    "seed:development": "ts-node prisma/seed.ts"
   },
   "dependencies": {
     "@azure/identity": "^4.13.3",

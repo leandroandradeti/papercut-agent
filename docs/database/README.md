@@ -28,7 +28,7 @@ Vendor 1 --- N RestockRequest
 | `SupplyLevel` | nível atual de um insumo |
 | `SupplyReading` | leitura histórica |
 | `AssetIncident` | incidente associado ao ativo |
-| `Vendor` | fornecedor demonstrativo |
+| `Vendor` | fornecedor de reposição |
 | `RestockRequest` | pedido de reposição |
 | `ProcessedNotification` | controle de processamento e deduplicação |
 
@@ -52,7 +52,7 @@ Não há migrations versionadas. O README de execução usa `prisma db push`.
 
 ## Seed
 
-`npm run seed:demo` cria dados sintéticos:
+`npm run seed:development` cria dados locais exclusivamente para desenvolvimento e testes:
 
 - três ativos;
 - quatro níveis;
@@ -62,3 +62,5 @@ Não há migrations versionadas. O README de execução usa `prisma db push`.
 - um pedido pendente.
 
 O seed usa `upsert` e verificações para reduzir duplicidade.
+
+O seed foi criado para inicialização local de desenvolvimento e testes. Não substitui dados operacionais nem representa uma integração ativa.

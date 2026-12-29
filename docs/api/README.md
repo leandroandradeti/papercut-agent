@@ -6,7 +6,7 @@ Todas as rotas estão sob `/api`.
 
 | Método | Rota | Resposta principal |
 |---|---|---|
-| GET | `/health` | `{ status, service }` |
+| GET | `/health` | `{ status, service, database, thresholds }` |
 | GET | `/monitor` | HTML do dashboard |
 | GET | `/dashboard` | contagens operacionais |
 | GET | `/assets` | `{ items, total, page, limit }` |
@@ -25,10 +25,9 @@ Todas as rotas estão sob `/api`.
 
 Rotas de coleção aceitam `page` e `limit`.
 
-- `page`: padrão `1`
-- `limit`: padrão `20`
-
-Não há validação específica de limites máximos; os valores são convertidos com `Number`.
+- `page`: inteiro mínimo `1`, padrão `1`
+- `limit`: inteiro entre `1` e `100`, padrão `20`
+- valores inválidos retornam `400 Bad Request`
 
 ## Contratos observados
 
@@ -38,7 +37,7 @@ O projeto não contém OpenAPI configurado, apesar da dependência `@nestjs/swag
 
 | Evento | Quando ocorre |
 |---|---|
-| `DEMOFIELD_NOTIFICATION` | notificação agregada com alerta |
+| `PAPERCUT_NOTIFICATION` | notificação agregada com alerta |
 | `ASSET_INCIDENT` | incidente persistido |
 | `SUPPLY_EMPTY` | leitura vazia |
 | `SUPPLY_LOW` | leitura abaixo do limite |

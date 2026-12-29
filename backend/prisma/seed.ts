@@ -1,30 +1,30 @@
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
-const demoNotificationId = 'demo-field-2026-01-01';
+const developmentNotificationId = 'local-2026-01-01';
 
-async function seedDemoData() {
+async function seedDevelopmentData() {
   const now = new Date();
-  const demoNotification = await prisma.processedNotification.upsert({
-    where: { externalId: demoNotificationId },
+  const developmentNotification = await prisma.processedNotification.upsert({
+    where: { externalId: developmentNotificationId },
     update: { status: 'PROCESSED', processedAt: now },
     create: {
-      externalId: demoNotificationId,
-      subject: '[DEMO] Resumo de operações DemoField',
+      externalId: developmentNotificationId,
+      subject: '[LOCAL] Resumo operacional',
       receivedAt: now,
       processedAt: now,
       status: 'PROCESSED',
     },
   });
 
-  const demoAssets = [
-    { label: 'DEMO - Gerador Alfa', site: 'Unidade Norte' },
-    { label: 'DEMO - Bomba Beta', site: 'Estação Central' },
-    { label: 'DEMO - Sensor Gama', site: 'Base Sul' },
+  const developmentAssets = [
+    { label: 'Gerador G-01', site: 'Unidade Norte' },
+    { label: 'Bomba B-02', site: 'Estação Central' },
+    { label: 'Sensor S-03', site: 'Base Sul' },
   ];
   const assets = new Map<string, string>();
 
-  for (const assetData of demoAssets) {
+  for (const assetData of developmentAssets) {
     const asset = await prisma.fieldAsset.upsert({
       where: { label: assetData.label },
       update: { site: assetData.site },
@@ -33,18 +33,18 @@ async function seedDemoData() {
     assets.set(asset.label, asset.id);
   }
 
-  const demoSupplies = [
-    { asset: 'DEMO - Gerador Alfa', supplyType: 'Diesel', percentage: 0 },
-    { asset: 'DEMO - Gerador Alfa', supplyType: 'Óleo', percentage: 12 },
-    { asset: 'DEMO - Bomba Beta', supplyType: 'Filtro', percentage: 68 },
-    { asset: 'DEMO - Sensor Gama', supplyType: 'Bateria', percentage: 42 },
+  const developmentSupplies = [
+    { asset: 'Gerador G-01', supplyType: 'Diesel', percentage: 0 },
+    { asset: 'Gerador G-01', supplyType: 'Óleo', percentage: 12 },
+    { asset: 'Bomba B-02', supplyType: 'Filtro', percentage: 68 },
+    { asset: 'Sensor S-03', supplyType: 'Bateria', percentage: 42 },
   ];
   const supplyIds = new Map<string, string>();
 
-  for (const supplyData of demoSupplies) {
+  for (const supplyData of developmentSupplies) {
     const assetId = assets.get(supplyData.asset);
     if (!assetId) {
-      throw new Error(`Ativo demo não encontrado: ${supplyData.asset}`);
+      throw new Error(`Ativo local não encontrado: ${supplyData.asset}`);
     }
 
     const supplyLevel = await prisma.supplyLevel.upsert({
@@ -74,7 +74,7 @@ async function seedDemoData() {
     const existingReading = await prisma.supplyReading.findFirst({
       where: {
         supplyLevelId: supplyLevel.id,
-        sourceNotificationId: demoNotification.externalId,
+        sourceNotificationId: developmentNotification.externalId,
       },
     });
 
@@ -83,7 +83,7 @@ async function seedDemoData() {
         data: {
           supplyLevelId: supplyLevel.id,
           percentage: supplyData.percentage,
-          sourceNotificationId: demoNotification.externalId,
+          sourceNotificationId: developmentNotification.externalId,
           classification:
             supplyData.percentage === 0 ? 'EMPTY' : 'LOW',
           recordedAt: now,
@@ -92,15 +92,15 @@ async function seedDemoData() {
     }
   }
 
-  const generatorId = assets.get('DEMO - Gerador Alfa');
+  const generatorId = assets.get('Gerador G-01');
   if (!generatorId) {
-    throw new Error('Ativo demo não encontrado: Gerador Alfa');
+    throw new Error('Ativo local não encontrado: Gerador G-01');
   }
 
   const existingIncident = await prisma.assetIncident.findFirst({
     where: {
       assetId: generatorId,
-      sourceNotificationId: demoNotification.externalId,
+      sourceNotificationId: developmentNotification.externalId,
     },
   });
 
@@ -112,26 +112,26 @@ async function seedDemoData() {
         site: 'Unidade Norte',
         openTasks: 7,
         detectedAt: now,
-        sourceNotificationId: demoNotification.externalId,
+        sourceNotificationId: developmentNotification.externalId,
       },
     });
   }
 
   const vendor = await prisma.vendor.findFirst({
-    where: { name: 'Fornecedor Demonstrativo' },
+    where: { name: 'Fornecedor de Reposição' },
   });
-  const demoVendor =
+  const developmentVendor =
     vendor ??
     (await prisma.vendor.create({
       data: {
-        name: 'Fornecedor Demonstrativo',
-        email: 'vendor@example.com',
+        name: 'Fornecedor de Reposição',
+        email: 'suprimentos@papercut-agent.local',
       },
     }));
 
-  const emptySupplyId = supplyIds.get('DEMO - Gerador Alfa:Diesel');
+  const emptySupplyId = supplyIds.get('Gerador G-01:Diesel');
   if (!emptySupplyId) {
-    throw new Error('Insumo demo vazio não encontrado');
+    throw new Error('Insumo local vazio não encontrado');
   }
 
   const existingRequest = await prisma.restockRequest.findFirst({
@@ -142,7 +142,7 @@ async function seedDemoData() {
     await prisma.restockRequest.create({
       data: {
         supplyLevelId: emptySupplyId,
-        vendorId: demoVendor.id,
+        vendorId: developmentVendor.id,
         status: 'PENDING',
         requestedAt: now,
       },
@@ -150,20 +150,20 @@ async function seedDemoData() {
   }
 
   return {
-    assets: demoAssets.length,
-    supplies: demoSupplies.length,
+    assets: developmentAssets.length,
+    supplies: developmentSupplies.length,
     notifications: 1,
   };
 }
 
-seedDemoData()
+seedDevelopmentData()
   .then((result) => {
     console.log(
-      `Dados demonstrativos carregados: ${result.assets} ativos, ${result.supplies} insumos, ${result.notifications} notificação.`,
+      `Dados locais de desenvolvimento carregados: ${result.assets} ativos, ${result.supplies} insumos, ${result.notifications} notificação.`,
     );
   })
   .catch((error: unknown) => {
-    console.error('Falha ao carregar dados demonstrativos:', error);
+    console.error('Falha ao carregar dados locais de desenvolvimento:', error);
     process.exitCode = 1;
   })
   .finally(async () => {

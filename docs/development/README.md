@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Este documento descreve como trabalhar no backend, no frontend estático e no overlay sem alterar o comportamento demonstrativo.
+Este documento descreve como trabalhar no backend, no frontend estático e no overlay preservando o comportamento operacional.
 
 ## Preparação
 
@@ -11,7 +11,7 @@ cd backend
 npm ci
 npx prisma generate --schema=./prisma/schema.prisma
 npx prisma db push --schema=./prisma/schema.prisma
-npm run seed:demo
+npm run seed:development
 ```
 
 ## Estrutura
@@ -29,7 +29,7 @@ npm run seed:demo
 - use a interface `NotificationProvider` para novas fontes;
 - mantenha o parser separado da persistência;
 - use Prisma para acesso ao banco;
-- mantenha dados sintéticos no modo demo;
+- mantenha dados locais de desenvolvimento separados dos dados operacionais;
 - não habilite integrações externas por padrão;
 - não adicione credenciais ao repositório;
 - mantenha README e documentos alinhados ao código.
@@ -44,7 +44,7 @@ npm run seed:demo
 | `npm run lint` | executar ESLint |
 | `npm run prisma:generate` | gerar Prisma Client |
 | `npm run prisma:studio` | abrir Prisma Studio |
-| `npm run seed:demo` | carregar dados demo |
+| `npm run seed:development` | carregar dados locais de desenvolvimento |
 
 ## Frontend
 

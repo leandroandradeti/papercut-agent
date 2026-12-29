@@ -244,7 +244,7 @@ export class NotificationIngestionService implements OnModuleDestroy {
           alertReadings.sort((a, b) => a.percentage - b.percentage)[0] ?? null;
 
         if (lowestSupply || parsed.assetIncidents.length) {
-          this.gateway.emitEvent('DEMOFIELD_NOTIFICATION', {
+          this.gateway.emitEvent('PAPERCUT_NOTIFICATION', {
             externalId: message.id,
             subject: message.subject,
             receivedAt: message.receivedAt.toISOString(),

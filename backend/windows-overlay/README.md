@@ -1,6 +1,6 @@
-# DemoField Windows Overlay
+# PaperCut Agent Windows Overlay
 
-Aplicativo Windows demonstrativo que conecta ao backend via Socket.IO e exibe alertas de insumos e incidentes.
+Aplicativo Windows operacional que conecta ao backend via Socket.IO e exibe alertas de insumos e incidentes.
 
 ## Executar
 
@@ -16,4 +16,4 @@ O overlay reconecta automaticamente, permanece na bandeja do sistema e fecha ale
 
 ## Integração
 
-O backend deve estar em execução e o navegador/overlay deve alcançar `/api/health` e o Socket.IO. O overlay apenas recebe eventos `DEMOFIELD_NOTIFICATION`; ele não consulta contas, caixas de e-mail ou serviços externos.
+O backend deve estar em execução e o navegador/overlay deve alcançar `/api/health` e o Socket.IO. O overlay recebe eventos `PAPERCUT_NOTIFICATION`; ele não consulta contas, caixas de e-mail ou serviços externos.

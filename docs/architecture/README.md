@@ -17,14 +17,14 @@ ConfigModule
 
 | Componente | Responsabilidade |
 |---|---|
-| `NotificationProviderModule` | seleciona provedor demo, fixture ou externo |
+| `NotificationProviderModule` | seleciona provedor local, fixture ou externo |
 | `NotificationIngestionService` | deduplica, parseia e persiste notificações |
 | `FieldNotificationParser` | extrai leituras e incidentes |
 | `PrismaService` | conecta ao SQLite |
 | `DashboardService` | consulta dados e atualiza pedidos |
 | `MonitoringGateway` | publica eventos Socket.IO |
 | `MonitorController` | serve `frontend/index.html` |
-| `VendorNotificationService` | monta mensagens demonstrativas |
+| `VendorNotificationService` | monta mensagens de solicitação |
 
 ## Fluxo de ingestão
 
@@ -41,7 +41,7 @@ ConfigModule
 
 O `useFactory` do módulo seleciona:
 
-- `demo` como fallback padrão;
+- `local` como fallback padrão;
 - `fixture` quando `NOTIFICATION_PROVIDER=fixture`;
 - `external` somente quando `NOTIFICATION_PROVIDER=external`, `ENABLE_EXTERNAL_PROVIDER=true` e todas as variáveis externas estão preenchidas.
 
@@ -50,7 +50,7 @@ O `useFactory` do módulo seleciona:
 - Interface `NotificationProvider` permite trocar fontes sem alterar a ingestão.
 - Parser separado para manter a interpretação fora da persistência.
 - Prisma centraliza acesso ao banco.
-- SQLite permite demonstração local.
+- SQLite oferece persistência local para desenvolvimento e operação.
 - Socket.IO mantém alertas em tempo real sem frontend separado.
 - O provedor externo é opt-in para evitar acesso indevido.
 

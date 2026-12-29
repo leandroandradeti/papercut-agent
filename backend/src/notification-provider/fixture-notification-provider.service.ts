@@ -17,7 +17,7 @@ export class FixtureNotificationProvider extends NotificationProvider {
     try {
       files = (await fs.readdir(fixtureDirectory))
         .filter((file) => /\.(txt|html)$/i.test(file))
-        .filter((file) => /^demofield-/i.test(file));
+        .filter((file) => /^papercut-/i.test(file));
     } catch {
       this.logger.warn(
         'Nenhum fixture de notificação encontrado. Usando lista vazia.',

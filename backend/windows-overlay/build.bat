@@ -7,7 +7,7 @@ if not exist "%CSC%" (
   exit /b 1
 )
 if not exist "bin" mkdir "bin"
-"%CSC%" /nologo /target:winexe /out:bin\DemoFieldOverlay.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll Program.cs
+"%CSC%" /nologo /target:winexe /out:bin\PaperCutAgentOverlay.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll Program.cs
 if errorlevel 1 exit /b 1
-echo Compilado: bin\DemoFieldOverlay.exe
+echo Compilado: bin\PaperCutAgentOverlay.exe
 endlocal

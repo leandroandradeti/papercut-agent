@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using System.Diagnostics;
 
-namespace DemoFieldOverlay
+namespace PaperCutAgentOverlay
 {
     internal static class Program
     {
@@ -225,7 +225,7 @@ namespace DemoFieldOverlay
             {
                 JavaScriptSerializer serializer = new JavaScriptSerializer();
                 object[] eventPacket = serializer.DeserializeObject(json) as object[];
-                if (eventPacket == null || eventPacket.Length < 2 || !String.Equals(Convert.ToString(eventPacket[0]), "DEMOFIELD_NOTIFICATION", StringComparison.Ordinal)) return;
+                if (eventPacket == null || eventPacket.Length < 2 || !String.Equals(Convert.ToString(eventPacket[0]), "PAPERCUT_NOTIFICATION", StringComparison.Ordinal)) return;
 
                 Dictionary<string, object> payload = eventPacket[1] as Dictionary<string, object>;
                 if (payload == null) return;
@@ -251,7 +251,7 @@ namespace DemoFieldOverlay
             }
             catch (Exception incident)
             {
-                Debug.WriteLine("Falha ao interpretar alerta DemoField: " + incident.Message);
+                Debug.WriteLine("Falha ao interpretar alerta PaperCut Agent: " + incident.Message);
             }
         }
 
@@ -368,7 +368,7 @@ namespace DemoFieldOverlay
             surface.Controls.Add(closeButton);
 
             brandLabel = new Label();
-            brandLabel.Text = "DEMOFIELD MONITOR  -  AGORA";
+            brandLabel.Text = "PAPERCUT AGENT  -  AGORA";
             brandLabel.ForeColor = Color.FromArgb(100, 116, 139);
             brandLabel.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             brandLabel.AutoSize = true;
@@ -384,7 +384,7 @@ namespace DemoFieldOverlay
             surface.Controls.Add(titleLabel);
 
             messageLabel = new Label();
-            messageLabel.Text = "Aguardando alertas do DemoField...";
+            messageLabel.Text = "Aguardando alertas do PaperCut Agent...";
             messageLabel.ForeColor = Color.FromArgb(51, 65, 85);
             messageLabel.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
             messageLabel.AutoSize = false;

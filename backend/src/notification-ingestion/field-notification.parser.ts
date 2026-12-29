@@ -20,11 +20,11 @@ export interface FieldNotificationContent {
   assetIncidents: AssetIncidentEvent[];
 }
 
-const DEMOFIELD_PATTERN =
-  /demofield\s*operations\s*(?:[-–—]\s*)?notifica[cç][aã]o/i;
+const PAPERCUT_PATTERN =
+  /papercut\s*agent\s*(?:[-–—]\s*)?(?:monitoramento\s*operacional\s*)?notifica[cç][aã]o/i;
 
 export function isFieldNotification(subject: string): boolean {
-  return DEMOFIELD_PATTERN.test((subject ?? '').trim());
+  return PAPERCUT_PATTERN.test((subject ?? '').trim());
 }
 
 function normalizeAssetName(value: string): string {

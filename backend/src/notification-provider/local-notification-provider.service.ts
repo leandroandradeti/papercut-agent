@@ -5,40 +5,40 @@ import {
 } from './notification-provider.interface';
 
 @Injectable()
-export class DemoNotificationProvider extends NotificationProvider {
-  private readonly logger = new Logger(DemoNotificationProvider.name);
+export class LocalNotificationProvider extends NotificationProvider {
+  private readonly logger = new Logger(LocalNotificationProvider.name);
 
   async getNewMessages(): Promise<NotificationMessage[]> {
-    this.logger.log('Usando provedor demonstrativo local');
+    this.logger.log('Usando provedor local de notificações');
     return [
       {
-        id: 'demo-field-supply-001',
+        id: 'local-supply-001',
         receivedAt: new Date('2026-01-01T08:00:00Z'),
-        subject: 'DemoField Operations — Notificação',
+        subject: 'PaperCut Agent — Notificação',
         body: `Os ativos listados abaixo estão com insumos baixos:
 
 Insumos baixos (novo)
 
-demo-field\\Generator Alpha Diesel: 5%
-demo-field\\Pump Beta Oil: 3%
+operacoes\\Gerador G-01 Diesel: 5%
+operacoes\\Bomba B-02 Oil: 3%
 
 Insumos baixos (notificada anteriormente)
 
-demo-field\\Sensor Gamma Filter: 1%`,
+operacoes\\Sensor S-03 Filter: 1%`,
       },
       {
-        id: 'demo-field-ignored-001',
+        id: 'local-ignored-001',
         receivedAt: new Date('2026-01-01T09:00:00Z'),
         subject: 'Relatório interno',
         body: 'ignorada',
       },
       {
-        id: 'demo-field-incident-001',
+        id: 'local-incident-001',
         receivedAt: new Date('2026-01-01T10:00:00Z'),
-        subject: 'DemoField Operations — Notificação',
+        subject: 'PaperCut Agent — Notificação',
         body: `Foi identificado um incidente no ativo às 01 de jan. de 2026 11:00:
 
-Ativo: demo-field\\Generator Alpha (Unidade Norte)
+Ativo: operacoes\\Gerador G-01 (Unidade Norte)
 
 Local:
 
@@ -53,7 +53,7 @@ Tarefas pendentes: 5`,
     const message = (await this.getNewMessages()).find((item) => item.id === id);
 
     if (!message) {
-      throw new Error(`Mensagem demonstrativa ${id} não encontrada`);
+      throw new Error(`Mensagem local ${id} não encontrada`);
     }
 
     return message;

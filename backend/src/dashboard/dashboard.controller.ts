@@ -7,6 +7,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
+import { PaginationQueryDto } from '../common/pagination-query.dto';
 
 @Controller()
 export class DashboardController {
@@ -18,8 +19,8 @@ export class DashboardController {
   }
 
   @Get('assets')
-  getAssets(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getAssets(Number(page), Number(limit));
+  getAssets(@Query() query: PaginationQueryDto) {
+    return this.dashboardService.getAssets(query.page, query.limit);
   }
 
   @Get('assets/:id')
@@ -28,34 +29,32 @@ export class DashboardController {
   }
 
   @Get('supplies')
-  getSupplies(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getSupplies(Number(page), Number(limit));
+  getSupplies(@Query() query: PaginationQueryDto) {
+    return this.dashboardService.getSupplies(query.page, query.limit);
   }
 
   @Get('supplies/low')
-  getLowSupplies(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getLowSupplies(Number(page), Number(limit));
+  getLowSupplies(@Query() query: PaginationQueryDto) {
+    return this.dashboardService.getLowSupplies(query.page, query.limit);
   }
 
   @Get('supplies/empty')
-  getEmptySupplies(@Query('page') page = '1', @Query('limit') limit = '20') {
-    return this.dashboardService.getEmptySupplies(Number(page), Number(limit));
+  getEmptySupplies(@Query() query: PaginationQueryDto) {
+    return this.dashboardService.getEmptySupplies(query.page, query.limit);
   }
 
   @Get('asset-incidents')
   getAssetIncidents(
-    @Query('page') page = '1',
-    @Query('limit') limit = '20',
+    @Query() query: PaginationQueryDto,
   ) {
-    return this.dashboardService.getAssetIncidents(Number(page), Number(limit));
+    return this.dashboardService.getAssetIncidents(query.page, query.limit);
   }
 
   @Get('restock-requests')
   getRestockRequests(
-    @Query('page') page = '1',
-    @Query('limit') limit = '20',
+    @Query() query: PaginationQueryDto,
   ) {
-    return this.dashboardService.getRestockRequests(Number(page), Number(limit));
+    return this.dashboardService.getRestockRequests(query.page, query.limit);
   }
 
   @Get('restock-requests/pending')
@@ -75,9 +74,8 @@ export class DashboardController {
 
   @Get('notifications')
   getNotifications(
-    @Query('page') page = '1',
-    @Query('limit') limit = '20',
+    @Query() query: PaginationQueryDto,
   ) {
-    return this.dashboardService.getNotifications(Number(page), Number(limit));
+    return this.dashboardService.getNotifications(query.page, query.limit);
   }
 }

@@ -12,6 +12,6 @@ export class VendorNotificationService {
       )
       .join('\n');
 
-    return `Assunto: Solicitação de reposição - DemoField\n\nPrezados,\n\nIdentificamos os seguintes insumos vazios:\n\n${body}\nSolicitamos a reposição dos itens acima.\n\nAtenciosamente,\nEquipe de Operações`;
+    return `Assunto: Solicitação de reposição - PaperCut Agent\n\nPrezados,\n\nIdentificamos os seguintes insumos vazios:\n\n${body}\nSolicitamos a reposição dos itens acima.\n\nAtenciosamente,\nEquipe de Operações`;
   }
 }

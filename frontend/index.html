@@ -296,7 +296,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="connection" id="apiConnection" role="status" aria-live="polite"><span class="connection-dot"></span><div class="connection-copy"><div class="connection-title" id="connectionTitle">Conectando à API</div><div class="connection-detail" id="connectionDetail">Verificando serviço</div></div></div>
-        <div class="powered">▣ &nbsp; DemoField</div>
+        <div class="powered">▣ &nbsp; PaperCut Agent</div>
       </div>
     </aside>
     <main class="main">
@@ -325,7 +325,7 @@
         </section>
 
         <section class="view" id="assetsView" aria-label="Ativos">
-          <div class="panel"><div class="panel-heading"><div><h2>Parque de ativos</h2><p>Dados identificados nas notificações DemoField recebidas.</p></div><div class="segmented" aria-label="Visualização dos ativos"><button type="button" data-asset-mode="table" aria-pressed="true">Tabela</button><button type="button" data-asset-mode="cards" aria-pressed="false">Cards</button></div></div>
+          <div class="panel"><div class="panel-heading"><div><h2>Parque de ativos</h2><p>Dados consolidados a partir das notificações processadas.</p></div><div class="segmented" aria-label="Visualização dos ativos"><button type="button" data-asset-mode="table" aria-pressed="true">Tabela</button><button type="button" data-asset-mode="cards" aria-pressed="false">Cards</button></div></div>
             <div class="section-toolbar"><select class="select" id="assetStatusFilter" aria-label="Filtrar por estado"><option value="all">Todos os estados</option><option value="critical">Crítico</option><option value="attention">Atenção</option><option value="normal">Normal</option><option value="unknown">Sem leitura</option></select><select class="select" id="locationFilter" aria-label="Filtrar por localização"><option value="all">Todos os locais</option></select><select class="select" id="assetSort" aria-label="Ordenar ativos"><option value="priority">Maior criticidade</option><option value="name">Nome A-Z</option><option value="reading">Leitura mais recente</option></select><span class="toolbar-spacer"></span><span class="results-count" id="assetResultCount"></span></div>
             <div id="assetListContent"></div>
           </div>
@@ -348,7 +348,7 @@
 
         <section class="view" id="reportsView" aria-label="Relatórios">
           <div class="page-heading"><div><h2>Resumo do parque</h2><p>Distribuições calculadas a partir do estado atual e dos incidentes armazenados.</p></div></div>
-          <div class="report-grid"><section class="panel"><div class="panel-heading"><h2>Estado dos ativos</h2></div><div class="panel-content" id="assetReport"></div></section><section class="panel"><div class="panel-heading"><h2>Estado dos insumos</h2></div><div class="panel-content" id="supplyReport"></div></section><section class="panel"><div class="panel-heading"><h2>Incidentes recentes registrados</h2></div><div class="panel-content" id="incidentReport"></div></section><section class="panel"><div class="panel-heading"><h2>Dados disponíveis</h2></div><div class="panel-content"><p class="text-muted">O sistema armazena leituras históricas de insumos, mas ainda não oferece uma rota para consultá-las. Gráficos de consumo e tendências não são exibidos sem essa API.</p><p class="text-muted">Dados técnicos do ativo não são inferidos pelo sistema demonstrativo.</p></div></section></div>
+          <div class="report-grid"><section class="panel"><div class="panel-heading"><h2>Estado dos ativos</h2></div><div class="panel-content" id="assetReport"></div></section><section class="panel"><div class="panel-heading"><h2>Estado dos insumos</h2></div><div class="panel-content" id="supplyReport"></div></section><section class="panel"><div class="panel-heading"><h2>Incidentes recentes registrados</h2></div><div class="panel-content" id="incidentReport"></div></section><section class="panel"><div class="panel-heading"><h2>Dados disponíveis</h2></div><div class="panel-content"><p class="text-muted">O sistema armazena leituras históricas de insumos, mas ainda não oferece uma rota para consultá-las. Gráficos de consumo e tendências não são exibidos sem essa API.</p><p class="text-muted">Dados técnicos não registrados não são inferidos pelo sistema.</p></div></section></div>
         </section>
       </div>
     </main>
@@ -388,6 +388,7 @@
       loading: false,
       lastSync: null,
       failures: [],
+      thresholds: { empty: 0, low: 20 },
     };
     const seenLiveAlerts = new Set();
     const supplyTypes = {
@@ -488,7 +489,7 @@
       const nativeBody = message + '\n' + detail;
 
       if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-        const systemNotification = new Notification(title, { body: nativeBody, tag: 'demofield-' + alertKey, renotify: true });
+        const systemNotification = new Notification(title, { body: nativeBody, tag: 'papercut-' + alertKey, renotify: true });
         systemNotification.onclick = () => {
           window.focus();
           if (supply?.assetName) openAssetFromAlert(supply.assetName);
@@ -547,13 +548,13 @@
         state.liveEventsConnected = false;
         if (state.apiOnline) setConnection(true);
       });
-      socket.on('DEMOFIELD_NOTIFICATION', showLiveAlert);
+      socket.on('PAPERCUT_NOTIFICATION', showLiveAlert);
     }
     const supplyState = (supply) => {
       const id = supply.id;
       const pct = Number(supply.currentPercentage ?? 0);
-      if (state.emptyInsumos.some((item) => item.id === id) || pct <= 0) return 'critical';
-      if (state.lowInsumos.some((item) => item.id === id) || pct <= 20) return 'attention';
+      if (state.emptyInsumos.some((item) => item.id === id) || pct <= state.thresholds.empty) return 'critical';
+      if (state.lowInsumos.some((item) => item.id === id) || pct <= state.thresholds.low) return 'attention';
       return 'normal';
     };
     const assetState = (asset) => {
@@ -570,29 +571,18 @@
     const notificationBadge = (status) => '<span class="status-badge status-' + String(status || 'unknown').toLowerCase() + '">' + escapeHtml(notificationStatusLabel(status)) + '</span>';
     const requestBadge = (status) => '<span class="status-badge status-' + String(status || 'unknown').toLowerCase() + '">' + escapeHtml(requestStatusLabel(status)) + '</span>';
     const assetName = (item) => item && item.asset ? item.asset.label || 'Ativo' : 'Ativo';
-    const isDemoAsset = (asset) => /^DEMO\s*-/i.test(String(asset && asset.label || '').trim());
-    const realAssets = () => (state.assets || []).filter((asset) => !isDemoAsset(asset));
-    const isDemoSupply = (supply) => {
-      const parent = supply.asset || state.assets.find((asset) => asset.id === supply.assetId) || {};
-      return isDemoAsset(parent);
-    };
-    const realInsumos = () => (state.supplies || []).filter((supply) => !isDemoSupply(supply));
-    const realLowInsumos = () => (state.lowInsumos || []).filter((supply) => !isDemoSupply(supply));
-    const realEmptyInsumos = () => (state.emptyInsumos || []).filter((supply) => !isDemoSupply(supply));
-    const isDemoNotification = (notification) => String(notification.externalId || '').startsWith('demo-field-') || /^\[DEMO\]/i.test(String(notification.subject || '').trim());
-    const realNotifications = () => (state.notifications || []).filter((notification) => !isDemoNotification(notification));
-    const isDemoRequest = (request) => isDemoAsset(request.supplyLevel && request.supplyLevel.asset);
-    const realRequests = () => (state.requests || []).filter((request) => !isDemoRequest(request));
-    const realIncidents = () => (state.incidents || []).filter((error) => {
-      const sourceIsDemo = String(error.sourceNotificationId || '').startsWith('demo-field-');
-      const relatedAsset = error.asset || state.assets.find((asset) => asset.id === error.assetId);
-      return !sourceIsDemo && !isDemoAsset(relatedAsset);
-    });
+    const operationalAssets = () => state.assets || [];
+    const operationalSupplies = () => state.supplies || [];
+    const operationalLowSupplies = () => state.lowInsumos || [];
+    const operationalEmptySupplies = () => state.emptyInsumos || [];
+    const operationalNotifications = () => state.notifications || [];
+    const operationalRequests = () => state.requests || [];
+    const operationalIncidents = () => state.incidents || [];
 
     async function loadData({ quiet = false } = {}) {
       if (state.loading) return;
       const hadPreviousReadings = state.lastSync !== null;
-      const previousReadings = new Map(realInsumos().map((supply) => [supply.id, { lastSeenAt: supply.lastSeenAt, percentage: supply.currentPercentage }]));
+      const previousReadings = new Map(operationalSupplies().map((supply) => [supply.id, { lastSeenAt: supply.lastSeenAt, percentage: supply.currentPercentage }]));
       state.loading = true;
       byId('refreshButton').disabled = true;
       byId('refreshButton').setAttribute('aria-busy', 'true');
@@ -615,7 +605,11 @@
         if (result.status === 'fulfilled') state[key] = result.value;
         else state.failures.push(result.reason instanceof Error ? result.reason.message : 'Falha ao consultar ' + key);
       };
-      if (results[0].status === 'fulfilled') setConnection(true);
+      if (results[0].status === 'fulfilled') {
+        const health = results[0].value;
+        if (health.thresholds) state.thresholds = health.thresholds;
+        setConnection(true);
+      }
       else { setConnection(false); state.failures.push('Não foi possível verificar a API.'); }
       take(1, 'summary');
       take(2, 'assets');
@@ -626,9 +620,9 @@
       take(7, 'notifications');
       take(8, 'requests');
       if (hadPreviousReadings && !state.liveEventsConnected && results[3].status === 'fulfilled') {
-        const changedReadings = realInsumos().filter((supply) => {
+        const changedReadings = operationalSupplies().filter((supply) => {
           const previous = previousReadings.get(supply.id);
-          return previous && previous.lastSeenAt !== supply.lastSeenAt && Number(supply.currentPercentage) <= 20;
+          return previous && previous.lastSeenAt !== supply.lastSeenAt && Number(supply.currentPercentage) <= state.thresholds.low;
         });
         if (changedReadings.length) {
           changedReadings.sort((a, b) => Number(a.currentPercentage) - Number(b.currentPercentage));
@@ -639,7 +633,7 @@
               assetName: lowest.asset?.label || 'Ativo',
               supplyType: lowest.supplyType,
               percentage: lowest.currentPercentage,
-              status: Number(lowest.currentPercentage) <= 0 ? 'EMPTY' : 'ATTENTION',
+              status: Number(lowest.currentPercentage) <= state.thresholds.empty ? 'EMPTY' : 'ATTENTION',
               lastReadAt: lowest.lastSeenAt,
             },
             alertReadings: changedReadings,
@@ -665,8 +659,8 @@
       element.hidden = false;
     }
     function buildAssets() {
-      const byAsset = new Map(realAssets().map((asset) => [asset.id, { ...asset, supplies: [] }]));
-      for (const supply of realInsumos()) {
+      const byAsset = new Map(operationalAssets().map((asset) => [asset.id, { ...asset, supplies: [] }]));
+      for (const supply of operationalSupplies()) {
         const id = supply.assetId || (supply.asset && supply.asset.id);
         if (!byAsset.has(id)) byAsset.set(id, { id, label: supply.asset && supply.asset.label || 'Ativo', code: null, site: null, supplies: [] });
         byAsset.get(id).supplies.push(supply);
@@ -746,10 +740,10 @@
     }
     function filteredNotifications() {
       const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
-      return realNotifications().filter((notification) => (state.notificationStatus === 'all' || notification.status === state.notificationStatus) && (!query || [notification.subject, notification.errorMessage].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
+      return operationalNotifications().filter((notification) => (state.notificationStatus === 'all' || notification.status === state.notificationStatus) && (!query || [notification.subject, notification.errorMessage].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
     }
     function renderOverviewNotifications() {
-      const items = realNotifications().slice().sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt)).slice(0, 5);
+      const items = operationalNotifications().slice().sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt)).slice(0, 5);
       byId('overviewNotifications').innerHTML = items.length ? items.map((item) => notificationCard(item)).join('') : emptyState('Nenhuma notificação processada', 'Notificações novas aparecerão aqui após a coleta.');
     }
     function renderNotifications() {
@@ -764,7 +758,7 @@
     }
     function filteredRequests() {
       const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
-      return realRequests().filter((request) => (state.requestStatus === 'all' || request.status === state.requestStatus) && (!query || [request.supplyLevel && request.supplyLevel.asset && request.supplyLevel.asset.label, request.supplyLevel && request.supplyLevel.supplyType, request.vendor && request.vendor.name].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
+      return operationalRequests().filter((request) => (state.requestStatus === 'all' || request.status === state.requestStatus) && (!query || [request.supplyLevel && request.supplyLevel.asset && request.supplyLevel.asset.label, request.supplyLevel && request.supplyLevel.supplyType, request.vendor && request.vendor.name].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query))));
     }
     function renderRequests() {
       const items = filteredRequests();
@@ -780,7 +774,7 @@
     }
     function filteredInsumos() {
       const query = state.globalSearch.trim().toLocaleLowerCase('pt-BR');
-      const items = realInsumos().filter((supply) => {
+      const items = operationalSupplies().filter((supply) => {
         const color = normalizeSupplyType(supply.supplyType);
         const parent = supply.asset || state.assets.find((asset) => asset.id === supply.assetId) || {};
         return (state.supplyStatus === 'all' || supplyState(supply) === state.supplyStatus) && (state.supplyType === 'all' || color.name === state.supplyType) && (!query || [parent.label, parent.site, supply.supplyType].some((value) => String(value || '').toLocaleLowerCase('pt-BR').includes(query)));
@@ -801,15 +795,15 @@
       byId('supplyListContent').innerHTML = '<div class="table-wrap"><table><thead><tr><th>Ativo</th><th>Tipo</th><th>Nível</th><th>Estado</th><th>Última leitura</th></tr></thead><tbody>' + body + '</tbody></table></div>' + paginationMarkup(data, 'supplies');
     }
     function renderMetrics() {
-      const assets = realAssets();
-      const supplies = realInsumos();
-      const emptyInsumos = realEmptyInsumos();
+      const assets = operationalAssets();
+      const supplies = operationalSupplies();
+      const emptyInsumos = operationalEmptySupplies();
       const criticalAssets = new Set(emptyInsumos.map((supply) => supply.assetId || supply.asset && supply.asset.id).filter(Boolean)).size;
-      const pendingRequests = realRequests().filter((request) => request.status === 'PENDING').length;
+      const pendingRequests = operationalRequests().filter((request) => request.status === 'PENDING').length;
       const metrics = [
         { key: 'assets', label: 'Ativos monitorados', value: assets.length, hint: 'Ativos cadastrados', icon: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>', view: 'assets', filter: 'critical' },
         { key: 'critical', label: 'Ativos críticos', value: criticalAssets, hint: 'Com ao menos um insumo vazio', icon: '<svg viewBox="0 0 24 24"><path d="m12 3 10 18H2L12 3z"/><path d="M12 9v5m0 3h.01"/></svg>', view: 'assets', filter: 'critical', className: 'metric-critical' },
-        { key: 'low', label: 'Insumos abaixo do limite', value: realLowInsumos().length, hint: 'Insumos em atenção', icon: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>', view: 'supplies', filter: 'attention', className: 'metric-low' },
+        { key: 'low', label: 'Insumos abaixo do limite', value: operationalLowSupplies().length, hint: 'Insumos em atenção', icon: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>', view: 'supplies', filter: 'attention', className: 'metric-low' },
         { key: 'empty', label: 'Insumos vazios', value: emptyInsumos.length, hint: 'No limite configurado', icon: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12z"/><path d="M9 16h6"/></svg>', view: 'supplies', filter: 'critical', className: 'metric-empty' },
         { key: 'pending', label: 'Reposições pendentes', value: pendingRequests, hint: 'Pedidos aguardando ação', icon: '<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 7l8 6 8-6"/></svg>', view: 'notifications', filter: 'pending', className: 'metric-pending' },
       ];
@@ -818,12 +812,12 @@
     function updateLocations() {
       const select = byId('locationFilter');
       const current = select.value;
-      const locations = Array.from(new Set(realAssets().map((asset) => asset.site).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const locations = Array.from(new Set(operationalAssets().map((asset) => asset.site).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
       select.innerHTML = '<option value="all">Todos os locais</option>' + locations.map((location) => '<option value="' + escapeHtml(location) + '">' + escapeHtml(location) + '</option>').join('');
       if (locations.includes(current)) select.value = current;
       const colorSelect = byId('supplyTypeFilter');
       const currentColor = colorSelect.value;
-      const colors = Array.from(new Set(realInsumos().map((supply) => normalizeSupplyType(supply.supplyType).name))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const colors = Array.from(new Set(operationalSupplies().map((supply) => normalizeSupplyType(supply.supplyType).name))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
       colorSelect.innerHTML = '<option value="all">Todos os tipos</option>' + colors.map((color) => '<option value="' + escapeHtml(color) + '">' + escapeHtml(color) + '</option>').join('');
       if (colors.includes(currentColor)) colorSelect.value = currentColor;
     }
@@ -844,9 +838,9 @@
       return '<div class="report-row"><span>' + escapeHtml(label) + '</span><span class="report-track"><span class="report-fill" style="display:block;width:' + pct + '%;background:' + color + '"></span></span><strong>' + value + '</strong></div>';
     }
     function renderReports() {
-      const assets = realAssets();
-      const supplies = realInsumos();
-      const incidents = realIncidents();
+      const assets = operationalAssets();
+      const supplies = operationalSupplies();
+      const incidents = operationalIncidents();
       const assetTotal = assets.length;
       const statuses = { critical: 0, attention: 0, normal: 0, unknown: 0 };
       buildAssets().forEach((asset) => { statuses[assetState(asset)] += 1; });
@@ -860,7 +854,7 @@
       byId('incidentReport').innerHTML = incidentCounts.size ? Array.from(incidentCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name, count]) => reportBar(name, count, incidents.length, '#1677f9')).join('') : emptyState('Nenhum incidente registrado');
     }
     function updatePageMeta() {
-      byId('pageMeta').textContent = state.view === 'assets' ? realAssets().length + ' cadastrados' : state.view === 'supplies' ? realInsumos().length + ' insumos' : state.view === 'notifications' ? realNotifications().length + ' notificações · ' + realRequests().length + ' pedidos' : '';
+      byId('pageMeta').textContent = state.view === 'assets' ? operationalAssets().length + ' cadastrados' : state.view === 'supplies' ? operationalSupplies().length + ' insumos' : state.view === 'notifications' ? operationalNotifications().length + ' notificações · ' + operationalRequests().length + ' pedidos' : '';
     }
     function render() {
       renderMetrics();
@@ -872,8 +866,8 @@
       renderRequests();
       renderReports();
       updatePageMeta();
-      const notifications = realNotifications();
-      const requests = realRequests();
+      const notifications = operationalNotifications();
+      const requests = operationalRequests();
       const pendingNotifications = notifications.filter((notification) => notification.status === 'PENDING' || notification.status === 'PROCESSING' || notification.status === 'FAILED').length;
       byId('notificationCount').textContent = pendingNotifications;
       byId('notificationCount').hidden = pendingNotifications === 0;
@@ -911,7 +905,7 @@
       dialog.showModal();
       try {
         const asset = await fetchJson(api + '/assets/' + encodeURIComponent(id));
-        const relatedIncidents = realIncidents().filter((error) => error.assetId === id || error.asset && error.asset.id === id).slice(0, 8);
+        const relatedIncidents = operationalIncidents().filter((error) => error.assetId === id || error.asset && error.asset.id === id).slice(0, 8);
         byId('dialogTitle').textContent = asset.label || 'Ativo';
         byId('dialogSubtitle').textContent = asset.code || '';
         const supplies = (asset.supplies || []).map((supply) => '<div class="detail-field"><div class="detail-label">' + escapeHtml(normalizeSupplyType(supply.supplyType).name) + '</div><div class="detail-value">' + Number(supply.currentPercentage ?? 0) + '% · ' + escapeHtml(statusLabel(supplyState(supply))) + '</div><div class="text-muted">Última leitura: ' + formatDate(supply.lastSeenAt) + '</div></div>').join('') || '<div class="text-muted">Nenhuma leitura de insumo disponível.</div>';
@@ -920,10 +914,14 @@
         const codeField = asset.code ? '<div class="detail-field"><div class="detail-label">Código</div><div class="detail-value">' + escapeHtml(asset.code) + '</div></div>' : '';
         byId('dialogBody').innerHTML = '<div class="detail-grid">' + locationField + codeField + '<div class="detail-field"><div class="detail-label">Cadastro atualizado</div><div class="detail-value">' + formatDate(asset.updatedAt) + '</div></div><div class="detail-field"><div class="detail-label">Estado derivado dos insumos</div><div class="detail-value">' + escapeHtml(statusLabel(assetState({ ...asset, supplies: asset.supplies || [] }))) + '</div></div></div><section><h3>Níveis atuais</h3><div class="detail-grid">' + supplies + '</div></section><section><h3>Incidentes registrados</h3><div class="detail-grid">' + incidents + '</div></section>';
       } catch (error) {
-        byId('dialogBody').innerHTML = '<div class="error-box">Não foi possível carregar os detalhes desta ativo. ' + escapeHtml(error.message) + '</div>';
+        byId('dialogBody').innerHTML = '<div class="error-box">Não foi possível carregar os detalhes deste ativo. ' + escapeHtml(error.message) + '</div>';
       }
     }
     async function updateRequest(id, action, button) {
+      const confirmation = action === 'send'
+        ? 'Confirmar que este pedido de reposição foi enviado?'
+        : 'Marcar este pedido de reposição como resolvido?';
+      if (!window.confirm(confirmation)) return;
       const previousText = button.textContent;
       button.disabled = true;
       button.textContent = 'Salvando...';

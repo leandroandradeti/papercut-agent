@@ -8,7 +8,7 @@ Copy-Item ..\.env.example .env
 npm install
 npx prisma generate --schema=./prisma/schema.prisma
 npx prisma db push --schema=./prisma/schema.prisma
-npm run seed:demo
+npm run seed:development
 npm run start:dev
 ```
 
@@ -33,7 +33,7 @@ npm run start:dev
 | `npm run lint` | lint |
 | `npm run prisma:generate` | gerar Prisma Client |
 | `npm run prisma:studio` | abrir Prisma Studio |
-| `npm run seed:demo` | carregar dados sintéticos |
+| `npm run seed:development` | carregar dados locais de desenvolvimento |
 
 ## Troubleshooting
 
@@ -63,7 +63,7 @@ Confirme:
 - `ENABLE_EXTERNAL_PROVIDER=true`;
 - todas as variáveis externas preenchidas.
 
-Caso a configuração externa esteja incompleta, o módulo seleciona o provedor demo.
+Caso a configuração externa esteja incompleta, o módulo seleciona o provedor local.
 
 ## Overlay Windows
 

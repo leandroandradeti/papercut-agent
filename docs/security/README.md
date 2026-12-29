@@ -2,13 +2,13 @@
 
 ## Estado atual
 
-O projeto demonstrativo não implementa autenticação ou autorização. Todas as rotas REST e eventos Socket.IO são acessíveis sem identidade.
+Na configuração atual, o sistema não implementa autenticação ou autorização. Todas as rotas REST e eventos Socket.IO são acessíveis sem identidade.
 
 ## Configuração
 
 - `ENABLE_EXTERNAL_PROVIDER=false` por padrão;
 - o provedor externo requer opt-in explícito;
-- `.env.example` contém apenas placeholders;
+- `.env.example` contém apenas valores neutros e campos vazios;
 - `.env` e `backend/prisma/dev.db` são ignorados;
 - CORS é configurado por `CORS_ORIGIN`;
 - o gateway Socket.IO usa `origin: false`.
@@ -28,7 +28,7 @@ Credenciais devem ficar fora do controle de versão.
 
 ## Dados
 
-Os dados de demonstração são sintéticos. O projeto não deve receber dados reais em sua versão pública.
+Os dados carregados pelo seed de desenvolvimento são apenas registros locais de teste. Dados operacionais reais devem ser fornecidos por integrações configuradas e revisadas pela equipe responsável.
 
 ## Limitações
 

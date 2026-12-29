@@ -4,7 +4,7 @@
 
 O `backend/package.json` declara versão `1.0.0`. Não há política formal de releases, tags ou changelog no repositório.
 
-O histórico Git local foi reduzido a uma raiz limpa para portfólio. Não há remoto configurado no estado atual.
+O histórico Git local foi reduzido a uma raiz limpa. Não há remoto configurado no estado atual.
 
 ## Changelog
 
@@ -15,8 +15,8 @@ Não identificado no repositório. Alterações futuras devem registrar mudança
 Não há guia formal de contribuição. Alterações devem preservar:
 
 - arquitetura modular;
-- modo demo como padrão;
-- dados sintéticos;
+- modo local como padrão;
+- dados locais de desenvolvimento separados do ambiente operacional;
 - integração externa opt-in;
 - documentação alinhada ao código;
 - ausência de credenciais e dados reais.
