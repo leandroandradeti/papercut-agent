@@ -715,13 +715,13 @@
     }
     function renderAssetTable(items, key, compact = false) {
       const data = pageSlice(items, key);
-      if (!data.total) return emptyState('Nenhuma ativo encontrada', 'Ajuste a busca ou os filtros para ampliar os resultados.');
+      if (!data.total) return emptyState('Nenhum ativo encontrado', 'Ajuste a busca ou os filtros para ampliar os resultados.');
       const heading = '<div class="table-wrap"><table><thead><tr><th>Ativo</th><th>Localização</th><th>Insumos</th><th>Estado</th><th>Última leitura</th><th>Ações</th></tr></thead><tbody>';
       return heading + data.rows.map(assetRow).join('') + '</tbody></table></div>' + paginationMarkup(data, key);
     }
     function renderAssetCards(items, key) {
       const data = pageSlice(items, key);
-      if (!data.total) return emptyState('Nenhuma ativo encontrada', 'Ajuste a busca ou os filtros para ampliar os resultados.');
+      if (!data.total) return emptyState('Nenhum ativo encontrado', 'Ajuste a busca ou os filtros para ampliar os resultados.');
       const cards = data.rows.map((asset) => {
         const supplies = asset.supplies.length ? asset.supplies.map(supplyMarkup).join('') : '<span class="text-muted">Sem leitura de insumo</span>';
         const reading = getLastReading(asset);
@@ -767,7 +767,9 @@
       byId('requestEvents').innerHTML = data.total ? data.rows.map((request) => {
         const supply = request.supplyLevel || {};
         const asset = supply.asset || {};
-        const actions = request.status === 'PENDING' ? '<button class="button button-quiet" type="button" data-request-action="send" data-request-id="' + escapeHtml(request.id) + '">Marcar como enviado</button><button class="button button-quiet" type="button" data-request-action="resolve" data-request-id="' + escapeHtml(request.id) + '">Resolver pedido</button>' : '';
+        const sendAction = request.status === 'PENDING' ? '<button class="button button-quiet" type="button" data-request-action="send" data-request-id="' + escapeHtml(request.id) + '">Marcar como enviado</button>' : '';
+        const resolveAction = request.status === 'PENDING' || request.status === 'SENT' ? '<button class="button button-quiet" type="button" data-request-action="resolve" data-request-id="' + escapeHtml(request.id) + '">Resolver pedido</button>' : '';
+        const actions = sendAction + resolveAction;
         return '<article class="event-card"><div class="event-main"><div class="notification-title">Reposição · ' + escapeHtml(asset.label || 'Ativo') + ' · ' + escapeHtml(normalizeSupplyType(supply.supplyType).name) + '</div><div class="notification-subtitle">Criado em ' + formatDate(request.requestedAt) + (request.vendor ? ' · Fornecedor: ' + escapeHtml(request.vendor.name) : '') + '</div><div class="notification-subtitle">Pedido de reposição; este estado é independente do processamento da notificação.</div></div><div class="event-actions">' + requestBadge(request.status) + actions + '</div></article>';
       }).join('') : emptyState('Nenhum pedido corresponde aos filtros', 'Pedidos de reposição são criados quando uma leitura atende à regra de insumo vazio.');
       byId('requestEvents').insertAdjacentHTML('beforeend', paginationMarkup(data, 'requests'));
@@ -868,7 +870,7 @@
       updatePageMeta();
       const notifications = operationalNotifications();
       const requests = operationalRequests();
-      const pendingNotifications = notifications.filter((notification) => notification.status === 'PENDING' || notification.status === 'PROCESSING' || notification.status === 'FAILED').length;
+      const pendingNotifications = notifications.filter((notification) => notification.status === 'PENDING' || notification.status === 'PROCESSING').length;
       byId('notificationCount').textContent = pendingNotifications;
       byId('notificationCount').hidden = pendingNotifications === 0;
       byId('requestPendingCount').textContent = requests.some((request) => request.status === 'PENDING') ? '(' + requests.filter((request) => request.status === 'PENDING').length + ')' : '';

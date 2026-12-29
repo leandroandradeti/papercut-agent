@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { LocalNotificationProvider } from './local-notification-provider.service';
 import { ExternalNotificationProvider } from './external-notification-provider.service';
-import { FixtureNotificationProvider } from './fixture-notification-provider.service';
+import { LocalFileNotificationProvider } from './local-file-notification-provider.service';
 import {
   NOTIFICATION_PROVIDER,
   NotificationProvider,
@@ -10,13 +10,13 @@ import {
 @Module({
   providers: [
     LocalNotificationProvider,
-    FixtureNotificationProvider,
+    LocalFileNotificationProvider,
     ExternalNotificationProvider,
     {
       provide: NOTIFICATION_PROVIDER,
       useFactory: (
         localProvider: NotificationProvider,
-        fixtureProvider: NotificationProvider,
+        localFileProvider: NotificationProvider,
         externalProvider: NotificationProvider,
       ): NotificationProvider => {
         const mode = process.env.NOTIFICATION_PROVIDER?.toLowerCase();
@@ -32,14 +32,14 @@ import {
         ) {
           return externalProvider;
         }
-        if (mode === 'fixture') {
-          return fixtureProvider;
+        if (mode === 'fixture' || mode === 'local-file') {
+          return localFileProvider;
         }
         return localProvider;
       },
       inject: [
         LocalNotificationProvider,
-        FixtureNotificationProvider,
+        LocalFileNotificationProvider,
         ExternalNotificationProvider,
       ],
     },
@@ -47,7 +47,7 @@ import {
   exports: [
     NOTIFICATION_PROVIDER,
     LocalNotificationProvider,
-    FixtureNotificationProvider,
+    LocalFileNotificationProvider,
     ExternalNotificationProvider,
   ],
 })

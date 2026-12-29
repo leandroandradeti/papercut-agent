@@ -17,7 +17,7 @@ ConfigModule
 
 | Componente | Responsabilidade |
 |---|---|
-| `NotificationProviderModule` | seleciona provedor local, fixture ou externo |
+| `NotificationProviderModule` | seleciona provedor local, arquivo local ou externo |
 | `NotificationIngestionService` | deduplica, parseia e persiste notificações |
 | `FieldNotificationParser` | extrai leituras e incidentes |
 | `PrismaService` | conecta ao SQLite |
@@ -42,7 +42,7 @@ ConfigModule
 O `useFactory` do módulo seleciona:
 
 - `local` como fallback padrão;
-- `fixture` quando `NOTIFICATION_PROVIDER=fixture`;
+- `local-file` quando `NOTIFICATION_PROVIDER=local-file`;
 - `external` somente quando `NOTIFICATION_PROVIDER=external`, `ENABLE_EXTERNAL_PROVIDER=true` e todas as variáveis externas estão preenchidas.
 
 ## Decisões

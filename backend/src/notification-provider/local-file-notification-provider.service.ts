@@ -7,8 +7,8 @@ import {
 } from './notification-provider.interface';
 
 @Injectable()
-export class FixtureNotificationProvider extends NotificationProvider {
-  private readonly logger = new Logger(FixtureNotificationProvider.name);
+export class LocalFileNotificationProvider extends NotificationProvider {
+  private readonly logger = new Logger(LocalFileNotificationProvider.name);
 
   async getNewMessages(): Promise<NotificationMessage[]> {
     const fixtureDirectory = path.join(process.cwd(), 'test', 'fixtures');
@@ -19,9 +19,7 @@ export class FixtureNotificationProvider extends NotificationProvider {
         .filter((file) => /\.(txt|html)$/i.test(file))
         .filter((file) => /^papercut-/i.test(file));
     } catch {
-      this.logger.warn(
-        'Nenhum fixture de notificação encontrado. Usando lista vazia.',
-      );
+      this.logger.warn('Nenhum arquivo local de notificação encontrado.');
       return [];
     }
 

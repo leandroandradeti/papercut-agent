@@ -74,7 +74,7 @@ O arquivo `.env.example` contém os parâmetros suportados. Os principais são:
 
 | Variável | Padrão | Finalidade |
 |---|---|---|
-| `NOTIFICATION_PROVIDER` | `local` | `local`, `fixture` ou `external` |
+| `NOTIFICATION_PROVIDER` | `local` | `local`, `local-file` ou `external` |
 | `ENABLE_EXTERNAL_PROVIDER` | `false` | habilita o provedor externo |
 | `SUPPLY_EMPTY_THRESHOLD` | `0` | limite de insumo vazio |
 | `SUPPLY_LOW_THRESHOLD` | `20` | limite de atenção |

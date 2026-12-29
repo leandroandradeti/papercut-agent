@@ -60,4 +60,20 @@ describe('DashboardService', () => {
       data: expect.objectContaining({ status: 'SENT', sentAt: expect.any(Date) }),
     });
   });
+
+  it('allows resolving a request that was marked as sent', async () => {
+    const findUnique = jest.fn().mockResolvedValue({
+      id: 'request-1',
+      status: 'SENT',
+    });
+    const update = jest.fn().mockResolvedValue({
+      id: 'request-1',
+      status: 'RESOLVED',
+    });
+    const service = createService({ findUnique, update });
+
+    await expect(service.resolveRequest('request-1')).resolves.toMatchObject({
+      status: 'RESOLVED',
+    });
+  });
 });
