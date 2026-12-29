@@ -1,5 +1,7 @@
 # PaperCut Agent
 
+![Preview do dashboard PaperCut Agent](docs/assets/preview.png)
+
 PaperCut Agent é uma solução de monitoramento operacional para ativos de campo, níveis de insumos, incidentes, notificações e pedidos de reposição.
 
 ## Visão geral
